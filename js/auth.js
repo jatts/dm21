@@ -2,7 +2,7 @@
    LOGIN + GOOGLE SHEETS AUTH
    Script URL hardcoded - no config needed
 ═══════════════════════════════════════ */
-var GS_SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbwMgje5LBnyX-PVETfcJxfIUSsk8RM180PwD8MpUea8Xnm0aG5jUS2eJP3KMKVShAf3/exec';
+var GS_SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbzGU-2gqLSybPc_O_YTMDItAhlkyH5aeXQQx_Uttv63mgryzLnWl68Af3phaF9p7sY_/exec';
 var GS_SESSION_KEY = 'dmSession';
 
 
