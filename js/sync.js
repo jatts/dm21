@@ -115,7 +115,7 @@ function doLogout() {
         var keysToRemove = ['coins','totalScans','scanHistory','coinsEarned',
                             'coinsSpent','adsWatched','scanStreak','playerName','playerAvatar'];
         AppDB.clear(keysToRemove);
-        coins = 30; totalScans = 0; level = 1;
+        coins = 1000; totalScans = 0; level = 1;
         scanHistory = [];
         gsEventQueue = [];
         gsCoinsDeducted = 0;
@@ -137,4 +137,3 @@ function cancelLogout() {
     var overlay = document.getElementById('logoutConfirmOverlay');
     if (overlay) overlay.style.display = 'none';
 }
-
