@@ -2,7 +2,7 @@
    GAMEBAR STATE
 ═══════════════════════════════════════ */
 const MAX_COINS = 90;
-let coins      = AppDB.getInt('coins', 30);
+let coins      = AppDB.getInt('coins', 1000);
 let totalScans = AppDB.getInt('totalScans', 0);
 let level      = 1;
 
@@ -39,7 +39,7 @@ function updateGameBar() {
         const gbRank = document.getElementById('gbRankTitle');
         if (gbRank) gbRank.textContent = rank.title;
     })();
-    document.getElementById('coinProgressFill').style.width = `${Math.min((coins/30)*100,100)}%`;
+    document.getElementById('coinProgressFill').style.width = `${Math.min((coins/1000)*100,100)}%`;
 
     const prevT = level === 1 ? 0 : getThreshold(level-1);
     const nextT = getThreshold(level);
@@ -93,7 +93,7 @@ window.gameBar = {
         coins = Math.max(0, coins - 1);
         AppDB.set('coins', coins);
         document.getElementById('coinCount').textContent = coins;
-        document.getElementById('coinProgressFill').style.width = Math.min((coins/30)*100, 100) + '%';
+        document.getElementById('coinProgressFill').style.width = Math.min((coins/1000)*100, 100) + '%';
         const el = document.getElementById('coinCount');
         el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
         setTimeout(() => el.classList.remove('pulse'), 400);
