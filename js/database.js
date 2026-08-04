@@ -537,9 +537,9 @@ async function initDatabase() {
         // GAS down ya network issue — cache check karo
         const cached = await idbGet(DB_CFG.KEY_BLOB);
         if (cached && cached.length > 100) {
-            showBlockScreen('Server se connect nahi ho raha — app ko internet chahiye');
+            showBlockScreen('Server se connect nahi ho raha — app ko internet chahiye (' + msg + ')');
         } else {
-            showBlockScreen('Server se connect nahi ho raha aur koi cache bhi nahi');
+            showBlockScreen('Server se connect nahi ho raha aur koi cache bhi nahi (' + msg + ')');
         }
         return;
     }
