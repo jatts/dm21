@@ -40,6 +40,8 @@ const DB_CFG = {
     KEY_LOADED : 'active_loaded_ts',
     KEY_SIZE   : 'active_size',
     MAX_RETRY  : 3,
+    TIMEOUT_INFO_MS     : 12000, // "info" check — sheet-based, fast honi chahiye
+    TIMEOUT_DOWNLOAD_MS : 45000, // ZIP download — base64 mein bhejna hai, thora zyada time
 };
 
 /* ── STATE (settings.js reads this) ─────────────────── */
@@ -237,6 +239,12 @@ async function mountSqlDb(uint8) {
     window._dbInitRunning = false;
 }
 
+/* ── window.__reportConnectivity ko inform karo — connectivity.js isi se
+   apna online/offline status decide karta hai, alag se ping nahi karta ── */
+function _reportNet(ok) {
+    if (typeof window.__reportConnectivity === 'function') window.__reportConnectivity(ok);
+}
+
 /* ── GAS: get DB info (version + download URL) ────────── */
 async function gasCall(session, brandFolder, mode) {
     const timestamp = Date.now();
@@ -250,10 +258,33 @@ async function gasCall(session, brandFolder, mode) {
     });
     const gasUrl = (typeof GS_SCRIPT_URL !== 'undefined') ? GS_SCRIPT_URL : null;
     if (!gasUrl) throw new Error('Server URL missing — auth.js load order check karo');
-    const url  = gasUrl + '?' + params.toString();
-    const resp = await fetch(url, { cache: 'no-store' });
-    if (!resp.ok) throw new Error('Server response: ' + resp.status);
+    const url = gasUrl + '?' + params.toString();
+
+    // ── Timeout guard — slow/dead connection par request hamesha ke liye
+    //    latakti nahi rehti, chahe koi timeout na diya gaya ho ──
+    const timeoutMs = mode === 'download' ? DB_CFG.TIMEOUT_DOWNLOAD_MS : DB_CFG.TIMEOUT_INFO_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+
+    let resp;
+    try {
+        resp = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    } catch (e) {
+        clearTimeout(timer);
+        _reportNet(false);
+        if (e.name === 'AbortError') {
+            throw new Error('Connection slow hai — ' + (timeoutMs / 1000) + 's mein response nahi mila');
+        }
+        throw new Error('Network error: ' + (e.message || e));
+    }
+    clearTimeout(timer);
+
+    if (!resp.ok) { _reportNet(false); throw new Error('Server response: ' + resp.status); }
     const data = await resp.json();
+    // Server tak request pahunchi aur response mil gaya — matlab internet/GAS
+    // reachable hai, chahe data.success false ho (e.g. session expired). Ye
+    // connectivity issue nahi hai, isliye "online" report karte hain.
+    _reportNet(true);
     if (!data.success) throw new Error(data.message || 'Server error');
     return data;
 }
