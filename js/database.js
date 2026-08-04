@@ -229,10 +229,26 @@ function validateDbBytes(bytes) {
     return true;
 }
 
+/* ── SQL.js (WASM, 613KB) ko turant PARALLEL mein load karna shuru
+   karo — GAS version-check ka wait nahi karta. Pehle ye sequential
+   tha (check khatam hone ke baad WASM load hota tha, dono time add
+   ho jate thay); ab dono ek sath chalte hain, jo bhi pehle khatam
+   ho jaye. mountSqlDb() isi shared promise ko await karta hai. ── */
+let _sqlJsReadyPromise = null;
+function getSqlJsReady() {
+    if (!_sqlJsReadyPromise) {
+        _sqlJsReadyPromise = initSqlJs({ locateFile: f => 'assets/js/' + f });
+    }
+    return _sqlJsReadyPromise;
+}
+if (typeof initSqlJs === 'function') {
+    getSqlJsReady().catch(function (e) { console.warn('[DB] SQL.js preload fail:', e.message); });
+}
+
 /* ── SQL.js mount ─────────────────────────────────────── */
 let _db = null;
 async function mountSqlDb(uint8) {
-    const SQL = await initSqlJs({ locateFile: f => 'assets/js/' + f });
+    const SQL = await getSqlJsReady();
     _db = new SQL.Database(uint8);
     window.sqlDB = _db;  // global reference
     window.db    = _db;  // legacy alias — search.js/lookup.js use this
