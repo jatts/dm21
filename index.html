@@ -1009,6 +1009,17 @@
     </div>
 </div>
 
+<!-- Service Worker — sirf WASM engine cache karta hai (613KB baar-baar
+     download na ho). Registration ko app boot block nahi karta. -->
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) {
+            console.warn('[SW] register failed:', e);
+        });
+    });
+}
+</script>
 
 </body>
 </html>
