@@ -501,20 +501,63 @@ async function initDatabase() {
         try { await idbDel(DB_CFG.KEY_VER);  } catch (e) {}
     }
 
-    // ── 3. Internet check ──
+    /* ══════════════════════════════════════════════════
+       CACHE-FIRST — agar valid cached DB pehle se maujood
+       hai, USE KARO TURANT, GAS ka wait mat karo. Pehle app
+       hamesha GAS check se pehle block hoti thi — GAS
+       slow/down hone par users apni already-downloaded DB
+       tak use nahi kar pate thay. Ab: cache turant mount,
+       version-check background mein (bilkul us 90-sec poll
+       jaisa jo already exist karta hai) — GAS slow ho to
+       bhi app turant khulti hai, sirf update-banner thora
+       der se aayega.
+       ══════════════════════════════════════════════════ */
+    let cachedBlob = null;
+    if (cachedVer !== '0') {
+        try { cachedBlob = await idbGet(DB_CFG.KEY_BLOB); } catch (e) {}
+    }
+
+    if (cachedBlob && cachedBlob.length > 100) {
+        try {
+            const size   = await idbGet(DB_CFG.KEY_SIZE)   || cachedBlob.length;
+            const loaded = await idbGet(DB_CFG.KEY_LOADED) || null;
+
+            ldMsg('Database load ho rahi hai...');
+            ldSub('v' + cachedVer + ' · ' + fmtSize(size));
+            await mountSqlDb(cachedBlob);
+
+            window.DB_STATE.activeVersion = cachedVer;
+            window.DB_STATE.activeBrand   = brandFolder;
+            window.DB_STATE.activeSize    = size;
+            window.DB_STATE.activeLoaded  = loaded;
+
+            settingsDbUpdate();
+            hideLoading();
+            console.log('✅ DB v' + cachedVer + ' loaded from cache (instant, GAS ka wait nahi kiya)');
+            window._dbInitRunning = false;
+
+            // Background mein version check — GAS slow/fail ho to bhi
+            // user disturb nahi hota, wo apni cached DB use kar raha hai
+            checkForUpdateInBackground(session, brandFolder, cachedVer);
+            startDbVersionPolling(session, brandFolder);
+            return;
+        } catch (e) {
+            console.warn('[DB] Cache load fail, network se try karenge:', e.message);
+            // cache corrupt nikla — neeche wale network-required path par jao
+        }
+    }
+
+    /* ══════════════════════════════════════════════════
+       Cache nahi hai (pehli install / brand switch / cache
+       corrupt) — yahan network ke bina koi chara nahi.
+       ══════════════════════════════════════════════════ */
     const isOnline = navigator.onLine;
     if (!isOnline) {
-        // Try cached
-        const cached = await idbGet(DB_CFG.KEY_BLOB);
-        if (cached && cached.length > 100) {
-            showBlockScreen('Offline — app ko internet chahiye');
-        } else {
-            showBlockScreen('Koi DB cache nahi aur internet bhi nahi');
-        }
+        showBlockScreen('Koi DB cache nahi aur internet bhi nahi');
+        window._dbInitRunning = false;
         return;
     }
 
-    // ── 4. GAS se latest info lo ──
     let gasInfo = null;
     ldMsg('Update check ho raha hai...');
     try {
@@ -524,12 +567,10 @@ async function initDatabase() {
         const msg = e.message || '';
 
         // Session invalid → silently logout aur login page dikhao
-        // User ko confusing error nahi dikhni chahiye
         if (msg.includes('Session invalid') || msg.includes('session') || msg.includes('login karein') || msg.includes('Unauthorized')) {
             console.warn('[DB] Session expired — clearing session, showing login');
             if (typeof gsClearSession === 'function') gsClearSession();
             window._dbInitRunning = false;
-            // Loading screen hide karo, login page dikhao
             const ldEl = document.getElementById('loading');
             if (ldEl) ldEl.style.display = 'none';
             if (typeof showLoginOverlay === 'function') {
@@ -541,66 +582,42 @@ async function initDatabase() {
             return;
         }
 
-        // GAS down ya network issue — cache check karo
-        const cached = await idbGet(DB_CFG.KEY_BLOB);
-        if (cached && cached.length > 100) {
-            showBlockScreen('Server se connect nahi ho raha — app ko internet chahiye (' + msg + ')');
-        } else {
-            showBlockScreen('Server se connect nahi ho raha aur koi cache bhi nahi (' + msg + ')');
-        }
+        showBlockScreen('Server se connect nahi ho raha aur koi cache bhi nahi (' + msg + ')');
+        window._dbInitRunning = false;
         return;
     }
 
-    const latestVer = gasInfo.version;
-    const isSame    = cachedVer === latestVer || parseDbVer(cachedVer) >= parseDbVer(latestVer);
+    const latestVer       = gasInfo.version;
+    const isFirstInstall  = cachedVer === '0';
 
-    // ── 5. Same version → load from cache ──
-    if (isSame) {
-        try {
-            const cached = await idbGet(DB_CFG.KEY_BLOB);
-            if (cached && cached.length > 100) {
-                const size   = await idbGet(DB_CFG.KEY_SIZE)   || cached.length;
-                const loaded = await idbGet(DB_CFG.KEY_LOADED) || null;
-
-                ldMsg('Database load ho rahi hai...');
-                ldSub('v' + latestVer + ' · ' + fmtSize(size));
-                await mountSqlDb(cached);
-
-                window.DB_STATE.activeVersion = latestVer;
-                window.DB_STATE.activeBrand   = brandFolder;
-                window.DB_STATE.activeSize    = size;
-                window.DB_STATE.activeLoaded  = loaded;
-
-                settingsDbUpdate();
-                hideLoading();
-                console.log('✅ DB v' + latestVer + ' loaded from cache');
-                startDbVersionPolling(session, brandFolder);
-                return;
-            }
-        } catch (e) {
-            console.warn('[DB] Cache load fail:', e.message);
+    ldMsg(isFirstInstall ? 'Pehli baar DB download ho rahi hai...' : 'Update download ho rahi hai...');
+    ldSub('v' + latestVer);
+    ldPct(0);
+    try {
+        await downloadAndInstall(gasInfo, session, brandFolder, cachedVer);
+        settingsDbUpdate();
+        hideLoading();
+        if (typeof showToast === 'function') {
+            showToast(isFirstInstall ? ('Database ready! v' + latestVer) : ('✅ DB v' + latestVer + ' update ho gayi!'), 'success', 3000);
         }
+        startDbVersionPolling(session, brandFolder);
+    } catch (e) {
+        showBlockScreen('Download fail: ' + e.message);
     }
+    window._dbInitRunning = false;
+}
 
-    // ── 6. New version OR no cache → forced download ──
-    const isFirstInstall = cachedVer === '0';
+/* ── Cache se load hone ke baad ek dafa turant background version
+   check — user ko block nahi karti. Naya version mile to update
+   banner deti hai; GAS slow/down ho to chup chaap fail (user
+   already apni cached DB use kar raha hai, koi masla nahi). ── */
+async function checkForUpdateInBackground(session, brandFolder, cachedVer) {
+    try {
+        const gasInfo   = await gasGetDbInfo(session, brandFolder);
+        const latestVer = gasInfo.version;
+        const isSame    = cachedVer === latestVer || parseDbVer(cachedVer) >= parseDbVer(latestVer);
+        if (isSame) return;
 
-    if (isFirstInstall) {
-        // No banner for first install — direct download
-        ldMsg('Pehli baar DB download ho rahi hai...');
-        ldSub('v' + latestVer);
-        ldPct(0);
-        try {
-            await downloadAndInstall(gasInfo, session, brandFolder, cachedVer);
-            settingsDbUpdate();
-            hideLoading();
-            if (typeof showToast === 'function') showToast('Database ready! v' + latestVer, 'success', 3000);
-            startDbVersionPolling(session, brandFolder);
-        } catch (e) {
-            showBlockScreen('Download fail: ' + e.message);
-        }
-    } else {
-        // Show forced update banner — user must tap to download
         showUpdateBanner(cachedVer, latestVer, async function () {
             const ld = document.getElementById('loading');
             if (ld) { ld.style.display = 'flex'; ld.classList.remove('fade'); }
@@ -611,11 +628,13 @@ async function initDatabase() {
                 settingsDbUpdate();
                 hideLoading();
                 if (typeof showToast === 'function') showToast('✅ DB v' + latestVer + ' update ho gayi!', 'success', 3000);
-                startDbVersionPolling(session, brandFolder);
             } catch (e) {
                 showBlockScreen('Update fail: ' + e.message);
             }
         });
+    } catch (e) {
+        // Chup chaap fail — user already apni cached DB use kar raha hai
+        console.warn('[DB] Background initial version check fail:', e.message);
     }
 }
 
