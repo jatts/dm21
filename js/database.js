@@ -533,6 +533,7 @@ async function initDatabase() {
 
             settingsDbUpdate();
             hideLoading();
+            requestAdAfterDbLoad();
             console.log('✅ DB v' + cachedVer + ' loaded from cache (instant, GAS ka wait nahi kiya)');
             window._dbInitRunning = false;
 
@@ -597,6 +598,7 @@ async function initDatabase() {
         await downloadAndInstall(gasInfo, session, brandFolder, cachedVer);
         settingsDbUpdate();
         hideLoading();
+        requestAdAfterDbLoad();
         if (typeof showToast === 'function') {
             showToast(isFirstInstall ? ('Database ready! v' + latestVer) : ('✅ DB v' + latestVer + ' update ho gayi!'), 'success', 3000);
         }
@@ -605,6 +607,17 @@ async function initDatabase() {
         showBlockScreen('Download fail: ' + e.message);
     }
     window._dbInitRunning = false;
+}
+
+/* ── DB load complete hone ke baad banner ad request — pehle ye
+   sirf Capacitor 'capacitorPluginsReady' event par depend karta
+   tha (DB state se bilkul independent). Ab DB load hone ke baad
+   bhi explicitly try karte hain, taake dono raaste se reliably
+   ad request jaye. ── */
+function requestAdAfterDbLoad() {
+    if (typeof window.showAdBanner === 'function') {
+        window.showAdBanner();
+    }
 }
 
 /* ── Cache se load hone ke baad ek dafa turant background version
@@ -627,6 +640,7 @@ async function checkForUpdateInBackground(session, brandFolder, cachedVer) {
                 await downloadAndInstall(gasInfo, session, brandFolder, cachedVer);
                 settingsDbUpdate();
                 hideLoading();
+                requestAdAfterDbLoad();
                 if (typeof showToast === 'function') showToast('✅ DB v' + latestVer + ' update ho gayi!', 'success', 3000);
             } catch (e) {
                 showBlockScreen('Update fail: ' + e.message);
