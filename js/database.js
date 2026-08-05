@@ -40,7 +40,7 @@ const DB_CFG = {
     KEY_LOADED : 'active_loaded_ts',
     KEY_SIZE   : 'active_size',
     MAX_RETRY  : 3,
-    TIMEOUT_INFO_MS     : 12000, // "info" check — sheet-based, fast honi chahiye
+    TIMEOUT_INFO_MS     : 20000, // "info" check — sheet-based, fast honi chahiye (GAS cold-start ke liye margin)
     TIMEOUT_DOWNLOAD_MS : 45000, // ZIP download — base64 mein bhejna hai, thora zyada time
 };
 
@@ -399,11 +399,18 @@ async function downloadAndInstall(info, session, brandFolder, cachedVer) {
 
 /* ══════════════════════════════════════════════════════
    BACKGROUND POLLING — app khuli hi rahe tab bhi
-   har 8 second baad GitHub/GAS se naya version check
-   karta hai. Agar naya version mile to forced update
-   banner dikha deta hai (auto-download nahi karta).
+   naya version check karta hai. Agar naya version mile to
+   forced update banner dikha deta hai (auto-download nahi
+   karta).
+   NOTE: Pehle 8 sec tha — har active user har 8 sec mein
+   GAS ko call kar raha tha, jo bohot users hone par GAS
+   ki concurrent-execution limit (~30 simultaneous, free
+   tier) exceed kar deta tha aur users ko timeout milta
+   tha ("Connection slow hai"). Version check itni
+   frequent hone ki zarurat nahi — 90 sec kar diya, load
+   ~11x kam ho gaya, timeouts bhi kam honge.
 ══════════════════════════════════════════════════════ */
-const DB_POLL_INTERVAL_MS = 8000; // 8 sec (5-10s range)
+const DB_POLL_INTERVAL_MS = 90000; // 90 sec
 let _dbPollTimer = null;
 
 function startDbVersionPolling(session, brandFolder) {
