@@ -613,10 +613,31 @@ async function initDatabase() {
    sirf Capacitor 'capacitorPluginsReady' event par depend karta
    tha (DB state se bilkul independent). Ab DB load hone ke baad
    bhi explicitly try karte hain, taake dono raaste se reliably
-   ad request jaye. ── */
+   ad request jaye.
+
+   ⚠️ RACE CONDITION FIX: DB ab bohot fast load hoti hai (cache-
+   first) — itni fast ke Capacitor ka apna plugin-detection
+   (index.html ka tryInitPlugins loop, jo window.Capacitor ke
+   liye har 100ms poll karta hai) abhi tak complete nahi hua
+   hota. Agar hum turant showAdBanner() call karein us waqt,
+   window.CapAdMob abhi tak set hi nahi hota — showAdBanner()
+   andar hi andar silently return kar deta hai (koi error nahi,
+   bas warning log), aur banner kabhi nahi dikhti. Isliye: agar
+   Capacitor abhi ready nahi, to 'capacitorPluginsReady' event
+   ka wait karo, phir call karo — bajaye turant ek dafa try karke
+   chup chaap chore dene ke. ── */
 function requestAdAfterDbLoad() {
-    if (typeof window.showAdBanner === 'function') {
+    if (typeof window.showAdBanner !== 'function') return;
+    if (window._dbAdRequested) return; // ek hi run mein dobara na ho
+    window._dbAdRequested = true;
+
+    if (window.__capacitorReady) {
         window.showAdBanner();
+    } else {
+        window.addEventListener('capacitorPluginsReady', function onDbReadyForAd() {
+            window.removeEventListener('capacitorPluginsReady', onDbReadyForAd);
+            window.showAdBanner();
+        });
     }
 }
 
