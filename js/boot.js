@@ -147,7 +147,11 @@ function getBannerTopMargin() {
 function _showDebugBadge(text) { /* debug disabled */ }
 
 window.showAdBanner = async function() {
-    if (!window.CapAdMob) { console.warn('[AdMob] showAdBanner: CapAdMob not available'); return; }
+    if (!window.CapAdMob) {
+        console.warn('[AdMob] showAdBanner: CapAdMob not available');
+        if (typeof showToast === 'function') showToast('🔧 Banner: CapAdMob available nahi (plugin missing/native nahi)', 'warn', 4000);
+        return;
+    }
     if (window.__admobInitPromise) {
         try { await window.__admobInitPromise; } catch(e) { console.warn('[AdMob] init wait failed:', e); }
     }
@@ -160,8 +164,10 @@ window.showAdBanner = async function() {
             _bannerLoadedOnce = true;
         }
         if (typeof window._applyBannerPaddingToGamebar === 'function') window._applyBannerPaddingToGamebar(60);
+        if (typeof showToast === 'function') showToast('✅ Banner ad request bhej di gayi', 'success', 2000);
     } catch(e) {
         console.warn('[AdMob] Banner failed:', e);
+        if (typeof showToast === 'function') showToast('❌ Banner fail: ' + (e && e.message ? e.message : JSON.stringify(e)), 'error', 6000);
         if (_bannerLoadedOnce) {
             try {
                 topMargin = getBannerTopMargin();
