@@ -627,15 +627,21 @@ async function initDatabase() {
    ka wait karo, phir call karo — bajaye turant ek dafa try karke
    chup chaap chore dene ke. ── */
 function requestAdAfterDbLoad() {
-    if (typeof window.showAdBanner !== 'function') return;
+    if (typeof window.showAdBanner !== 'function') {
+        if (typeof showToast === 'function') showToast('🔧 Banner: showAdBanner function hi nahi mili (boot.js load order)', 'warn', 4000);
+        return;
+    }
     if (window._dbAdRequested) return; // ek hi run mein dobara na ho
     window._dbAdRequested = true;
 
     if (window.__capacitorReady) {
+        if (typeof showToast === 'function') showToast('🔧 Banner: DB load hone ke baad turant try (Capacitor already ready)', 'info', 2500);
         window.showAdBanner();
     } else {
+        if (typeof showToast === 'function') showToast('🔧 Banner: Capacitor abhi ready nahi, event ka wait...', 'info', 2500);
         window.addEventListener('capacitorPluginsReady', function onDbReadyForAd() {
             window.removeEventListener('capacitorPluginsReady', onDbReadyForAd);
+            if (typeof showToast === 'function') showToast('🔧 Banner: Capacitor ready ho gaya, ab try karta hoon', 'info', 2500);
             window.showAdBanner();
         });
     }
