@@ -2,7 +2,7 @@
    GAMEBAR STATE
 ═══════════════════════════════════════ */
 const MAX_COINS = 90;
-let coins      = AppDB.getInt('coins', 30);
+let coins      = Math.max(0, Math.min(MAX_COINS, AppDB.getInt('coins', 30))); // local edit se zyada coins nahi
 let totalScans = AppDB.getInt('totalScans', 0);
 let level      = 1;
 
@@ -124,8 +124,6 @@ window.gameBar = {
     watchAd() {
         if (typeof window.showRewardedAd === 'function' && window.CapAdMob) {
             window.showRewardedAd();
-        } else if (window.AppInventor) {
-            window.AppInventor.setWebViewString('show_ad');
         } else {
             this.refillCoins();
         }

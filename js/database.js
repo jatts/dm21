@@ -263,18 +263,8 @@ function _reportNet(ok) {
 
 /* ── GAS: get DB info (version + download URL) ────────── */
 async function gasCall(session, brandFolder, mode) {
-    const timestamp = Date.now();
-    const params = new URLSearchParams({
-        action    : 'getDbInfo',
-        playerId  : session.playerId,
-        token     : session.token,
-        brand     : brandFolder,
-        timestamp : timestamp,
-        mode      : mode || 'info',
-    });
     const gasUrl = (typeof GS_SCRIPT_URL !== 'undefined') ? GS_SCRIPT_URL : null;
     if (!gasUrl) throw new Error('Server URL missing — auth.js load order check karo');
-    const url = gasUrl + '?' + params.toString();
 
     // ── Timeout guard — slow/dead connection par request hamesha ke liye
     //    latakti nahi rehti, chahe koi timeout na diya gaya ho ──
@@ -284,7 +274,13 @@ async function gasCall(session, brandFolder, mode) {
 
     let resp;
     try {
-        resp = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        resp = await fetch(gasUrl, {
+            method: 'POST', redirect: 'follow', cache: 'no-store',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: 'getDbInfo', playerId: session.playerId,
+                token: session.token, brand: brandFolder, mode: mode || 'info' }),
+            signal: controller.signal
+        });
     } catch (e) {
         clearTimeout(timer);
         _reportNet(false);

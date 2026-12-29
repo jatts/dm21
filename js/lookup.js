@@ -228,10 +228,6 @@ function watchAd() {
     if (typeof window.showRewardedAd === 'function' && window.CapAdMob) {
         window.showRewardedAd();
     }
-    // AI2 App Inventor (fallback)
-    else if (window.AppInventor) {
-        window.AppInventor.setWebViewString('show_ad');
-    }
     // Direct refill agar koi ad network nahi (testing / browser mode)
     else {
         showToast && showToast('Test mode: Ad system available nahi, coins seedhe mil rahe hain', 'info');
