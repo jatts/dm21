@@ -294,13 +294,16 @@ document.getElementById('fabBtn').onclick = function() {
 
 document.getElementById('torchBtn').onclick = toggleTorch;
 
-/* ── EVENT BANNER — Google Sheet se fetch ─────────────
-   Sheet: D3 = Event Name, F3 = Date
-   Refresh: har 10 minute
+/* ── EVENT BANNER — Google Sheet Config se fetch ─────
+   Config sheet A2:B9 (Key/Value):
+     JDot:    banner B5, fallback event B3, DB update date B4
+     Almirah: banner B9, fallback event B7, DB update date B8
+   Brand session / DB_STATE se, refresh har 10 minute
    ──────────────────────────────────────────────────── */
 (function() {
     var SHEET_ID  = '1VVDJTYuP4ounKW_CLsM0Xkkt-WtvC0hnQpoo437o-OY';
-    var SEPARATOR = ' \u2022 ';  // bullet separator between name and date
+    var SEPARATOR = ' \u2022 ';
+    var lastBrand = '';
 
     function setMarqueeText(text) {
         var t1 = document.getElementById('eventBannerText');
@@ -309,10 +312,51 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         if (t2) t2.textContent = text + SEPARATOR;
     }
 
+    function currentBrand() {
+        var b = '';
+        try {
+            if (window.DB_STATE && window.DB_STATE.activeBrand && window.DB_STATE.activeBrand !== '?')
+                b = window.DB_STATE.activeBrand;
+            else if (typeof gsGetSession === 'function') {
+                var sess = gsGetSession();
+                if (sess && sess.brand) b = sess.brand;
+            }
+        } catch (e) {}
+        b = String(b || '').toLowerCase();
+        if (b.indexOf('almirah') !== -1) return 'Almirah';
+        if (b.indexOf('junaid') !== -1 || b.indexOf('jdot') !== -1 || b.indexOf('j.') !== -1) return 'JDot';
+        return '';
+    }
+
+    // Proper CSV parse: quoted fields, commas/quotes/newlines inside quotes
+    function parseCsv(text) {
+        var rows = [], row = [], field = '', inQuotes = false;
+        for (var i = 0; i < text.length; i++) {
+            var c = text[i];
+            if (inQuotes) {
+                if (c === '"') {
+                    if (text[i + 1] === '"') { field += '"'; i++; }
+                    else inQuotes = false;
+                } else field += c;
+            } else if (c === '"') inQuotes = true;
+            else if (c === ',') { row.push(field); field = ''; }
+            else if (c === '\n' || c === '\r') {
+                if (c === '\r' && text[i + 1] === '\n') i++;
+                row.push(field); field = '';
+                if (row.length > 1 || row[0] !== '') rows.push(row);
+                row = [];
+            } else field += c;
+        }
+        row.push(field);
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        return rows;
+    }
+
     function fetchEventInfo() {
-        // Use gviz CSV export — no API key needed, public sheet
+        var brand = currentBrand();
+        lastBrand = brand;
         var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID
-                + '/gviz/tq?tqx=out:csv&range=D3:F3&headers=0';
+                + '/gviz/tq?tqx=out:csv&sheet=Config&range=A2:B9&headers=0';
 
         fetch(url, { cache: 'no-store' })
             .then(function(r) {
@@ -320,38 +364,47 @@ document.getElementById('torchBtn').onclick = toggleTorch;
                 return r.text();
             })
             .then(function(csv) {
-                // CSV row: "EventName","","Date"  (D3, E3, F3)
-                // Parse: split by comma, remove quotes
-                var cols = csv.trim().split(',').map(function(c) {
-                    return c.replace(/^"|"$/g, '').trim();
+                var map = {};
+                parseCsv(csv).forEach(function(row) {
+                    if (row.length >= 2) map[String(row[0]).trim().toLowerCase()] = String(row[1]).trim();
                 });
-                var name = cols[0] || '';
-                var date = cols[2] || cols[1] || '';
+                function val(key) { return map[key.toLowerCase()] || ''; }
 
+                var banner, event, date;
+                if (brand === 'Almirah') {
+                    banner = val('Almirah HTML banner massage');
+                    event  = val('Almirah Event');
+                    date   = val('Almirah DB Update Date');
+                } else {
+                    // JDot default (brand abhi load na ho to bhi)
+                    banner = val('JDot HTML banner massage');
+                    event  = val('JDot Event');
+                    date   = val('JDot DB Update Date');
+                }
+
+                var name = banner || event;
                 if (!name && !date) {
                     setMarqueeText('Koi event nahi');
                     return;
                 }
-
                 var text = '';
                 if (name) text += name;
                 if (name && date) text += '  \u2014  ';
                 if (date) text += date;
 
                 setMarqueeText(text);
-                console.log('[Event Banner] ' + text);
+                console.log('[Event Banner] ' + (brand || 'JDot') + ': ' + text);
             })
             .catch(function(e) {
                 console.log('[Event Banner] fetch fail:', e.message);
-                // Keep whatever text was showing, or show fallback
                 var t1 = document.getElementById('eventBannerText');
                 if (t1 && t1.textContent === 'Loading...') {
                     setMarqueeText('Event info unavailable');
                 }
             });
     }
+    window.fetchEventInfo = fetchEventInfo;
 
-    // First fetch after DOM ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(fetchEventInfo, 1500);
@@ -359,6 +412,12 @@ document.getElementById('torchBtn').onclick = toggleTorch;
     } else {
         setTimeout(fetchEventInfo, 1500);
     }
+
+    // Login / DB init ke baad brand set/change ho to foran refresh
+    setInterval(function() {
+        var b = currentBrand();
+        if (b && b !== lastBrand) fetchEventInfo();
+    }, 3000);
 
     // Refresh har 10 minute
     setInterval(fetchEventInfo, 10 * 60 * 1000);
