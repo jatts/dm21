@@ -298,6 +298,18 @@ async function gasCall(session, brandFolder, mode) {
     // connectivity issue nahi hai, isliye "online" report karte hain.
     _reportNet(true);
     if (!data.success) throw new Error(data.message || 'Server error');
+    // Marquee event info GAS se (Config sheet private hai, direct fetch nahi)
+    if (data.event !== undefined || data.bannerMessage !== undefined || data.dbUpdateDate !== undefined) {
+        window.__dbEventInfo = {
+            event: data.event || '',
+            bannerMessage: data.bannerMessage || '',
+            dbUpdateDate: data.dbUpdateDate || '',
+            brand: brandFolder || ''
+        };
+        if (typeof window.setMarqueeFromDbInfo === 'function') {
+            window.setMarqueeFromDbInfo(window.__dbEventInfo);
+        }
+    }
     return data;
 }
 

@@ -312,6 +312,20 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         if (t2) t2.textContent = text + SEPARATOR;
     }
 
+    // GAS getDbInfo se aaya event/banner (database.js pass karta hai)
+    function setMarqueeFromDbInfo(info) {
+        if (!info) return false;
+        var name = String(info.bannerMessage || '').trim() || String(info.event || '').trim();
+        var date = String(info.dbUpdateDate || '').trim();
+        if (!name && !date) return false;
+        var text = name + (name && date ? '  \u2014  ' : '') + date;
+        setMarqueeText(text);
+        console.log('[Event Banner] GAS: ' + text);
+        return true;
+    }
+    window.setMarqueeFromDbInfo = setMarqueeFromDbInfo;
+    window.setMarqueeText = setMarqueeText;
+
     function currentBrand() {
         var b = '';
         try {
@@ -353,6 +367,11 @@ document.getElementById('torchBtn').onclick = toggleTorch;
     }
 
     function fetchEventInfo() {
+        // Pehle GAS getDbInfo wala data (sahi/private Config sheet se)
+        if (window.__dbEventInfo && setMarqueeFromDbInfo(window.__dbEventInfo)) {
+            lastBrand = currentBrand();
+            return;
+        }
         var brand = currentBrand();
         lastBrand = brand;
         var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID
