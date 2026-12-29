@@ -375,15 +375,12 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         lastBrand = brand;
         var sess = null;
         try { if (typeof gsGetSession === 'function') sess = gsGetSession(); } catch(e) {}
-        var gasUrl = (typeof GS_SCRIPT_URL !== 'undefined') ? GS_SCRIPT_URL : '';
-        if (!sess || !sess.playerId || !gasUrl) {
+        if (!sess || !sess.playerId || typeof window.gasCall !== 'function') {
             if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 3000); }
             return;
         }
-        fetch(gasUrl, { method:'POST', redirect:'follow', cache:'no-store',
-            headers:{'Content-Type':'text/plain'},
-            body: JSON.stringify({action:'getDbInfo', playerId:sess.playerId, token:sess.token, brand:brand, mode:'info'}) })
-        .then(function(r){ return r.json(); })
+        // Database check wala hi signed/authenticated raasta — alag unsigned fetch nahi
+        window.gasCall(sess, brand, 'info')
         .then(function(data){
             console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
             if (data && data.success && setMarqueeFromDbInfo(data)) {
