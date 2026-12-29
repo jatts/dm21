@@ -43,7 +43,12 @@ function lbLoad(force) {
     lbLoading = true;
     lbSetContent('<div class="lb-loading"><i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Loading...</div>');
 
-    gsPost({ action: 'leaderboard', playerId: session.playerId, token: session.token })
+    // GAS doPost leaderboard handle nahi karta, doGet karta hai — is liye GET.
+    // Token URL mein hai (password nahi); baqi actions POST hi rahenge.
+    fetch(GS_SCRIPT_URL + '?action=leaderboard'
+        + '&playerId=' + encodeURIComponent(session.playerId)
+        + '&token=' + encodeURIComponent(session.token), { redirect: 'follow' })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(data) {
         lbLoading = false;
         if (data.success) {

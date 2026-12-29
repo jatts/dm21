@@ -26,7 +26,7 @@ function gsClearSession() {
 // POST helper — password/token URL mein nahi jaata (logs/history se bachta hai).
 // text/plain = GAS par CORS preflight nahi hota (avatar upload wala hi tareeqa).
 // NOTE: GAS doPost ko ye actions handle karne honge: login, signup,
-// syncEvents, leaderboard, getDbInfo (dekhein GAS-POST-SETUP.md).
+// syncEvents, getDbInfo. Leaderboard GET hai (GAS doGet).
 function gsPost(payload) {
     return fetch(GS_SCRIPT_URL, {
         method  : 'POST',
