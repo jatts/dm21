@@ -313,6 +313,8 @@ async function gasCall(session, brandFolder, mode) {
     return data;
 }
 
+window.gasCall = gasCall;
+
 // Alias for version check
 async function gasGetDbInfo(session, brandFolder) {
     return gasCall(session, brandFolder, 'info');
