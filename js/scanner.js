@@ -366,61 +366,35 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         return rows;
     }
 
+    var gasRetry = 0;
     function fetchEventInfo() {
-        // Pehle GAS getDbInfo wala data (sahi/private Config sheet se)
         if (window.__dbEventInfo && setMarqueeFromDbInfo(window.__dbEventInfo)) {
-            lastBrand = currentBrand();
+            lastBrand = currentBrand(); gasRetry = 0; return;
+        }
+        var brand = currentBrand() || 'JDot';
+        lastBrand = brand;
+        var sess = null;
+        try { if (typeof gsGetSession === 'function') sess = gsGetSession(); } catch(e) {}
+        var gasUrl = (typeof GS_SCRIPT_URL !== 'undefined') ? GS_SCRIPT_URL : '';
+        if (!sess || !sess.playerId || !gasUrl) {
+            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 3000); }
             return;
         }
-        var brand = currentBrand();
-        lastBrand = brand;
-        var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID
-                + '/gviz/tq?tqx=out:csv&sheet=Config&range=A2:B9&headers=0';
-
-        fetch(url, { cache: 'no-store' })
-            .then(function(r) {
-                if (!r.ok) throw new Error(r.status);
-                return r.text();
-            })
-            .then(function(csv) {
-                var map = {};
-                parseCsv(csv).forEach(function(row) {
-                    if (row.length >= 2) map[String(row[0]).trim().toLowerCase()] = String(row[1]).trim();
-                });
-                function val(key) { return map[key.toLowerCase()] || ''; }
-
-                var banner, event, date;
-                if (brand === 'Almirah') {
-                    banner = val('Almirah HTML banner massage');
-                    event  = val('Almirah Event');
-                    date   = val('Almirah DB Update Date');
-                } else {
-                    // JDot default (brand abhi load na ho to bhi)
-                    banner = val('JDot HTML banner massage');
-                    event  = val('JDot Event');
-                    date   = val('JDot DB Update Date');
-                }
-
-                var name = banner || event;
-                if (!name && !date) {
-                    setMarqueeText('Koi event nahi');
-                    return;
-                }
-                var text = '';
-                if (name) text += name;
-                if (name && date) text += '  \u2014  ';
-                if (date) text += date;
-
-                setMarqueeText(text);
-                console.log('[Event Banner] ' + (brand || 'JDot') + ': ' + text);
-            })
-            .catch(function(e) {
-                console.log('[Event Banner] fetch fail:', e.message);
-                var t1 = document.getElementById('eventBannerText');
-                if (t1 && t1.textContent === 'Loading...') {
-                    setMarqueeText('Event info unavailable');
-                }
-            });
+        fetch(gasUrl, { method:'POST', redirect:'follow', cache:'no-store',
+            headers:{'Content-Type':'text/plain'},
+            body: JSON.stringify({action:'getDbInfo', playerId:sess.playerId, token:sess.token, brand:brand, mode:'info'}) })
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
+            if (data && data.success && setMarqueeFromDbInfo(data)) {
+                window.__dbEventInfo = data; gasRetry = 0; return;
+            }
+            throw new Error((data && data.message) || 'event empty');
+        })
+        .catch(function(e){
+            console.log('[Event Banner] GAS fail:', e.message);
+            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 5000); }
+        });
     }
     window.fetchEventInfo = fetchEventInfo;
 
