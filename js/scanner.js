@@ -80,8 +80,6 @@ document.getElementById('contScanToggle').addEventListener('change', function() 
    OPEN SCANNER (start camera)
 ════════════════════════════ */
 async function openScanner() {
-    if (window.AppInventor) { window.AppInventor.setWebViewString('start_scan'); return; }
-
     // Unlock AudioContext on first user gesture
     if (!audioCtx) {
         try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}

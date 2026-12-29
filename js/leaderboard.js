@@ -43,26 +43,9 @@ function lbLoad(force) {
     lbLoading = true;
     lbSetContent('<div class="lb-loading"><i class="fas fa-spinner fa-spin" style="margin-right:6px"></i>Loading...</div>');
 
-    var url = GS_SCRIPT_URL
-        + '?action=leaderboard'
-        + '&playerId=' + encodeURIComponent(session.playerId)
-        + '&token='    + encodeURIComponent(session.token)
-        + '&ts='       + Date.now();
-
-    fetch(url, { method: 'GET', redirect: 'follow' })
-    .then(function(r) { return r.text(); })
-    .then(function(text) {
+    gsPost({ action: 'leaderboard', playerId: session.playerId, token: session.token })
+    .then(function(data) {
         lbLoading = false;
-        var json = text.trim();
-        // Strip JSONP wrapper if any
-        if (json.charAt(0) !== '{') {
-            json = json.replace(/^[^\{]*/, '').replace(/[^\}]*$/, '');
-        }
-        var data;
-        try { data = JSON.parse(json); } catch(e) {
-            lbSetContent('<div class="lb-loading">Data parse error. Refresh karein.</div>');
-            return;
-        }
         if (data.success) {
             data._ts  = Date.now();
             lbData    = data;
@@ -75,7 +58,7 @@ function lbLoad(force) {
                 lbSetContent('<div class="lb-loading">Display error. Dobara refresh karein.</div>');
             }
         } else {
-            lbSetContent('<div class="lb-loading">Server error: ' + (data.message || 'Unknown') + '</div>');
+            lbSetContent('<div class="lb-loading">Server error: ' + esc(data.message || 'Unknown') + '</div>');
         }
     })
     .catch(function(err) {
@@ -147,12 +130,12 @@ function lbRender() {
         var safeInits = inits.replace(/['"\\]/g, '');
         var avatarHtml = imgUrl
             ? '<div class="lb-avatar lb-avatar-img" style="background:' + color + ';padding:0;overflow:hidden">'
-              + '<img src="' + imgUrl + '" '
+              + '<img src="' + esc(imgUrl) + '" '
               + 'style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block" '
               + "onerror=\"this.style.display='none';var p=this.parentNode;p.style.padding='';p.classList.remove('lb-avatar-img');p.textContent='" + safeInits + "'\""
               + '>'
               + '</div>'
-            : '<div class="lb-avatar" style="background:' + color + '">' + inits + '</div>';
+            : '<div class="lb-avatar" style="background:' + color + '">' + esc(inits) + '</div>';
 
         html += '<div class="' + cls + '">'
             + '<div class="lb-pos">' + medal + '</div>'

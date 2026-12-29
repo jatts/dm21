@@ -23,6 +23,28 @@ function gsClearSession() {
     AppDB.remove(GS_SESSION_KEY);
 }
 
+// POST helper — password/token URL mein nahi jaata (logs/history se bachta hai).
+// text/plain = GAS par CORS preflight nahi hota (avatar upload wala hi tareeqa).
+// NOTE: GAS doPost ko ye actions handle karne honge: login, signup,
+// syncEvents, leaderboard, getDbInfo (dekhein GAS-POST-SETUP.md).
+function gsPost(payload) {
+    return fetch(GS_SCRIPT_URL, {
+        method  : 'POST',
+        redirect: 'follow',
+        headers : { 'Content-Type': 'text/plain' },
+        body    : JSON.stringify(payload)
+    }).then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+    }).then(function(text) {
+        var json = text.trim();
+        if (json.indexOf('{') !== 0) {
+            json = json.replace(/^[^(]+\(/, '').replace(/\);?\s*$/, '');
+        }
+        return JSON.parse(json);
+    });
+}
+
 function simpleHash(str) {
     var h = 0;
     for (var i = 0; i < str.length; i++) {
@@ -96,7 +118,7 @@ var PK_CITIES = [
         }).slice(0, 8);
         if (!matches.length) { dropdown.style.display = 'none'; return; }
         dropdown.innerHTML = matches.map(function(c) {
-            return '<div style="padding:9px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);color:var(--text)" class="city-opt">' + c + '</div>';
+            return '<div style="padding:9px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);color:var(--text)" class="city-opt">' + esc(c) + '</div>';
         }).join('');
         dropdown.style.display = 'block';
         dropdown.querySelectorAll('.city-opt').forEach(function(opt) {
@@ -186,25 +208,8 @@ document.getElementById('loginBtn').addEventListener('click', function() {
     btn.disabled = true;
     btn.innerHTML = '<span class="login-spin"></span>Check ho raha hai...';
 
-    // Use fetch with GET - GAS allows GET requests without CORS issues
-    var url = GS_SCRIPT_URL
-        + '?action=login'
-        + '&playerId=' + encodeURIComponent(idVal)
-        + '&password=' + encodeURIComponent(passVal);
-
-    fetch(url, { method: 'GET', redirect: 'follow' })
-    .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text();
-    })
-    .then(function(text) {
-        // Response might be JSONP wrapped: callback({...}) or plain JSON
-        var json = text.trim();
-        if (json.indexOf('{') !== 0) {
-            // Strip JSONP wrapper if present
-            json = json.replace(/^[^(]+\(/, '').replace(/\);?\s*$/, '');
-        }
-        var data = JSON.parse(json);
+    gsPost({ action: 'login', playerId: idVal, password: passVal })
+    .then(function(data) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
         if (data.success) {
@@ -286,23 +291,9 @@ document.getElementById('signupBtn').addEventListener('click', function() {
     btn.disabled = true;
     btn.innerHTML = '<span class="login-spin"></span>Account ban raha hai...';
 
-    var url = GS_SCRIPT_URL
-        + '?action=signup'
-        + '&empCode='   + encodeURIComponent(empCode)
-        + '&name='      + encodeURIComponent(name)
-        + '&mobile='    + encodeURIComponent(mobile)
-        + '&region='    + encodeURIComponent(region)
-        + '&city='      + encodeURIComponent(city)
-        + '&brand='     + encodeURIComponent(brand);
-
-    fetch(url, { method: 'GET', redirect: 'follow' })
-    .then(function(r) { return r.text(); })
-    .then(function(text) {
-        var json = text.trim();
-        if (json.indexOf('{') !== 0) {
-            json = json.replace(/^[^(]+\(/, '').replace(/\);?\s*$/, '');
-        }
-        var data = JSON.parse(json);
+    gsPost({ action: 'signup', empCode: empCode, name: name, mobile: mobile,
+             region: region, city: city, brand: brand })
+    .then(function(data) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-user-plus"></i> Account Banayein';
 

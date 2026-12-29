@@ -46,26 +46,13 @@ function gsFlushEvents(onDone) {
     var prevTxt = gbName ? gbName.textContent : '';
     if (gbName) { gbName.textContent = 'syncing...'; gbName.style.color = '#00e5ff'; }
 
-    var url = GS_SCRIPT_URL
-        + '?action=syncEvents'
-        + '&playerId='    + encodeURIComponent(session.playerId)
-        + '&token='       + encodeURIComponent(session.token)
-        + '&scanEvents='  + scanCount
-        + '&adEvents='    + adCount
-        + '&searchEvents='+ searchCount
-        + '&localCoins='  + coins
-        + '&ts='          + Date.now();
-
-    fetch(url, { method: 'GET', redirect: 'follow' })
-    .then(function(r) { return r.text(); })
-    .then(function(text) {
+    // localCoins NAHI bhejte — coins ka hisaab sirf server (GAS) rakhega,
+    // client ke number par bharosa nahi. Server response hi authoritative hai.
+    gsPost({ action: 'syncEvents', playerId: session.playerId, token: session.token,
+             scanEvents: scanCount, adEvents: adCount, searchEvents: searchCount })
+    .then(function(data) {
         gsSyncing = false;
-        var json = text.trim();
-        if (json.indexOf('{') !== 0) {
-            json = json.replace(/^[^(]+\(/, '').replace(/\);?\s*$/, '');
-        }
         try {
-            var data = JSON.parse(json);
             if (data.success) {
                 if (data.coins      !== undefined) { coins = parseInt(data.coins)||0; AppDB.set('coins', coins); }
                 if (data.totalScans !== undefined) { totalScans = parseInt(data.totalScans)||0; AppDB.set('totalScans', totalScans); }
