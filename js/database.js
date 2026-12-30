@@ -323,10 +323,9 @@ async function gasCall(session, brandFolder, mode, _retriedFresh) {
         throw new Error(data.message || 'Server error');
     }
     // Marquee event info GAS se (Config sheet private hai, direct fetch nahi)
-    if (data.event !== undefined || data.bannerMessage !== undefined || data.dbUpdateDate !== undefined) {
+    if (data.event !== undefined || data.dbUpdateDate !== undefined) {
         window.__dbEventInfo = {
             event: data.event || '',
-            bannerMessage: data.bannerMessage || '',
             dbUpdateDate: data.dbUpdateDate || '',
             brand: brandFolder || ''
         };
@@ -334,7 +333,7 @@ async function gasCall(session, brandFolder, mode, _retriedFresh) {
             window.setMarqueeFromDbInfo(window.__dbEventInfo);
         } else {
             // scanner.js load na ho to bhi marquee Loading par na atke
-            var _mn = String(window.__dbEventInfo.bannerMessage || '').trim() || String(window.__dbEventInfo.event || '').trim();
+            var _mn = String(window.__dbEventInfo.event || '').trim();
             var _md = String(window.__dbEventInfo.dbUpdateDate || '').trim();
             if (_mn || _md) {
                 var _mt = _mn + (_mn && _md ? '  \u2014  ' : '') + _md + ' \u2022 ';
@@ -524,7 +523,11 @@ async function initDatabase() {
     }
     const session = gsGetSession();
     if (!session || !session.playerId) {
-        // Not logged in yet — boot.js handles this, just return
+        // Not logged in yet — boot.js/auth.js handles this.
+        // Guard reset zaroori hai, warna AppDB-ready/login ke baad
+        // initDatabase dobara kabhi nahi chalegi aur start par
+        // database version check missing rahega.
+        window._dbInitRunning = false;
         return;
     }
 
@@ -696,7 +699,11 @@ function requestAdAfterDbLoad() {
    check — user ko block nahi karti. Naya version mile to update
    banner deti hai; GAS slow/down ho to chup chaap fail (user
    already apni cached DB use kar raha hai, koi masla nahi). ── */
+let _dbBgCheckRunning = false;
 async function checkForUpdateInBackground(session, brandFolder, cachedVer) {
+    if (_dbBgCheckRunning || window._dbInitRunning) return;
+    if (document.getElementById('dbUpdateBanner')) return;
+    _dbBgCheckRunning = true;
     try {
         const gasInfo   = await gasGetDbInfo(session, brandFolder);
         const latestVer = gasInfo.version;
@@ -721,8 +728,27 @@ async function checkForUpdateInBackground(session, brandFolder, cachedVer) {
     } catch (e) {
         // Chup chaap fail — user already apni cached DB use kar raha hai
         console.warn('[DB] Background initial version check fail:', e.message);
+    } finally {
+        _dbBgCheckRunning = false;
     }
 }
+
+// App background se wapas aaye to bhi sheet version check karo —
+// Android WebView resume par page reload nahi karta, is liye
+// sirf boot check par bharosa karne se update miss ho sakta hai.
+function _dbCheckOnResume() {
+    try {
+        if (document.hidden || !navigator.onLine) return;
+        if (typeof gsGetSession !== 'function') return;
+        var sess = gsGetSession();
+        var brand = window.DB_STATE && window.DB_STATE.activeBrand;
+        var ver = window.DB_STATE && window.DB_STATE.activeVersion;
+        if (!sess || !sess.playerId || !brand || brand === '?' || !ver || ver === '?') return;
+        checkForUpdateInBackground(sess, brand, ver);
+    } catch (e) {}
+}
+document.addEventListener('visibilitychange', _dbCheckOnResume);
+window.addEventListener('pageshow', _dbCheckOnResume);
 
 /* ── Query helper (used by lookup.js, search.js etc.) ── */
 function queryDB(sql, params) {
