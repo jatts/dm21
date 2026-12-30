@@ -15,44 +15,49 @@
 
     
     <!-- Theme ka FLASH rokne ke liye — page paint hone se pehle hi
-         saved theme (ya default LIGHT) class lagate hain. AppDB abhi
+         saved theme (redesign default DARK) class lagate hain. AppDB abhi
          load nahi hua, isliye localStorage seedha try karte hain
          (jo AppDB ka hi sync fallback hai). -->
     <script>
         (function() {
             try {
-                var t = localStorage.getItem('theme');
-                if (t === null || t === 'light') {
+                // Redesign default = dark emerald (approved mockup).
+                // Ek dafa migration: purana saved/default light dark ho jayega,
+                // uske baad Settings toggle user ki choice respect karega.
+                if (localStorage.getItem('themeRedesignDark20261230') !== '1') {
+                    localStorage.setItem('themeRedesignDark20261230', '1');
+                    localStorage.setItem('theme', 'dark');
+                } else if (localStorage.getItem('theme') === 'light') {
                     document.documentElement.classList.add('light');
                 }
             } catch (e) {
-                document.documentElement.classList.add('light');
+                /* storage blocked ho to dark default rehne do */
             }
         })();
     </script>
 
     <!-- Vendor CSS: FontAwesome icons -->
-    <link rel="stylesheet" href="assets/css/all.min.css?v=20261230m">
+    <link rel="stylesheet" href="assets/css/all.min.css?v=20261230n">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <!-- App CSS — each file covers one section of the UI -->
-    <link rel="stylesheet" href="css/variables.css?v=20261230m">   <!-- CSS vars, base, light mode, body -->
-    <link rel="stylesheet" href="css/gamebar.css?v=20261230m">     <!-- Top gamebar (coins, level, scans) -->
-    <link rel="stylesheet" href="css/layout.css?v=20261230m">      <!-- Page container, bottom nav -->
-    <link rel="stylesheet" href="css/scanner.css?v=20261230m">     <!-- Camera box, torch, focus, countdown -->
-    <link rel="stylesheet" href="css/results.css?v=20261230m">     <!-- Result cards, price calculator, toggles -->
-    <link rel="stylesheet" href="css/history.css?v=20261230m">     <!-- Ad prompt, section header, scan history -->
-    <link rel="stylesheet" href="css/stats.css?v=20261230m">       <!-- Stats page, profile, achievements, rank, theme toggle -->
-    <link rel="stylesheet" href="css/settings.css?v=20261230m">    <!-- Settings page, toast, loading screen -->
-    <link rel="stylesheet" href="css/auth.css?v=20261230m">        <!-- Login/signup overlay, tabs, dropdowns -->
-    <link rel="stylesheet" href="css/leaderboard.css?v=20261230m"> <!-- Leaderboard tabs, list, badges -->
-    <link rel="stylesheet" href="css/home-redesign.css?v=20261230m"> <!-- Home/result/history redesign -->
+    <link rel="stylesheet" href="css/variables.css?v=20261230n">   <!-- CSS vars, base, light mode, body -->
+    <link rel="stylesheet" href="css/gamebar.css?v=20261230n">     <!-- Top gamebar (coins, level, scans) -->
+    <link rel="stylesheet" href="css/layout.css?v=20261230n">      <!-- Page container, bottom nav -->
+    <link rel="stylesheet" href="css/scanner.css?v=20261230n">     <!-- Camera box, torch, focus, countdown -->
+    <link rel="stylesheet" href="css/results.css?v=20261230n">     <!-- Result cards, price calculator, toggles -->
+    <link rel="stylesheet" href="css/history.css?v=20261230n">     <!-- Ad prompt, section header, scan history -->
+    <link rel="stylesheet" href="css/stats.css?v=20261230n">       <!-- Stats page, profile, achievements, rank, theme toggle -->
+    <link rel="stylesheet" href="css/settings.css?v=20261230n">    <!-- Settings page, toast, loading screen -->
+    <link rel="stylesheet" href="css/auth.css?v=20261230n">        <!-- Login/signup overlay, tabs, dropdowns -->
+    <link rel="stylesheet" href="css/leaderboard.css?v=20261230n"> <!-- Leaderboard tabs, list, badges -->
+    <link rel="stylesheet" href="css/home-redesign.css?v=20261230n"> <!-- Home/result/history redesign -->
 
     <!-- Vendor JS: sql.js (SQLite in browser) -->
-    <script defer src="assets/js/sql-wasm.min.js?v=20261230m"></script>
+    <script defer src="assets/js/sql-wasm.min.js?v=20261230n"></script>
 
     <!-- ═══════════════════════════════════════
          CAPACITOR BRIDGE
@@ -972,26 +977,26 @@
 ══════════════════════════════════════ -->
 
 <!-- 1. Storage layer (must be first — everything depends on AppDB) -->
-<script defer src="js/appdb.js?v=20261230m"></script>
-<script defer src="js/utils.js?v=20261230m"></script>
-<script defer src="js/history.js?v=20261230m"></script>
-<script defer src="js/gamebar.js?v=20261230m"></script>
-<script defer src="js/lookup.js?v=20261230m"></script>
-<script defer src="js/scanner.js?v=20261230m"></script>
-<script defer src="js/search.js?v=20261230m"></script>
-<script defer src="js/calculator.js?v=20261230m"></script>
-<script defer src="js/navigation.js?v=20261230m"></script>
-<script defer src="js/stats.js?v=20261230m"></script>
-<script defer src="js/theme.js?v=20261230m"></script>
-<script defer src="js/settings.js?v=20261230m"></script>
-<script defer src="js/avatar.js?v=20261230m"></script>
-<script defer src="js/auth.js?v=20261230m"></script>
-<script defer src="js/database.js?v=20261230m"></script>
-<script defer src="js/sync.js?v=20261230m"></script>
-<script defer src="js/profile.js?v=20261230m"></script>
-<script defer src="js/leaderboard.js?v=20261230m"></script>
-<script defer src="js/connectivity.js?v=20261230m"></script>
-<script defer src="js/boot.js?v=20261230m"></script>
+<script defer src="js/appdb.js?v=20261230n"></script>
+<script defer src="js/utils.js?v=20261230n"></script>
+<script defer src="js/history.js?v=20261230n"></script>
+<script defer src="js/gamebar.js?v=20261230n"></script>
+<script defer src="js/lookup.js?v=20261230n"></script>
+<script defer src="js/scanner.js?v=20261230n"></script>
+<script defer src="js/search.js?v=20261230n"></script>
+<script defer src="js/calculator.js?v=20261230n"></script>
+<script defer src="js/navigation.js?v=20261230n"></script>
+<script defer src="js/stats.js?v=20261230n"></script>
+<script defer src="js/theme.js?v=20261230n"></script>
+<script defer src="js/settings.js?v=20261230n"></script>
+<script defer src="js/avatar.js?v=20261230n"></script>
+<script defer src="js/auth.js?v=20261230n"></script>
+<script defer src="js/database.js?v=20261230n"></script>
+<script defer src="js/sync.js?v=20261230n"></script>
+<script defer src="js/profile.js?v=20261230n"></script>
+<script defer src="js/leaderboard.js?v=20261230n"></script>
+<script defer src="js/connectivity.js?v=20261230n"></script>
+<script defer src="js/boot.js?v=20261230n"></script>
 
 
 
@@ -1030,7 +1035,7 @@
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=20261230m').catch(function (e) {
+        navigator.serviceWorker.register('sw.js?v=20261230n').catch(function (e) {
             console.warn('[SW] register failed:', e);
         });
     });
