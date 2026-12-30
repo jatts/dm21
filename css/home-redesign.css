@@ -1,0 +1,42 @@
+/* Home / result / history redesign 2026-12-30 — emerald, exact features only.
+   Revert: remove this file + its <link> in index.html, or restore backup branch. */
+:root{--em:#10b981;--em-dark:#064e3b;--em-soft:#d1fae5}
+#gamebar-wrap{background:linear-gradient(90deg,#04241b,#064e3b 50%,#04241b);border-bottom:1px solid rgba(16,185,129,.35)}
+.lvl-badge{background:linear-gradient(135deg,#10b981,#047857);box-shadow:0 4px 14px rgba(16,185,129,.35)}
+.scan-fill{background:linear-gradient(90deg,#10b981,#34d399)}
+.gb-icon.scan{color:#34d399}
+#page-scan .scan-hero{padding-bottom:10px}
+#scannerBox{border:2px solid rgba(16,185,129,.65);border-radius:22px;box-shadow:0 12px 32px rgba(6,78,59,.45)}
+.scanner-line{background:linear-gradient(90deg,transparent,#10b981 30%,#fff 50%,#10b981 70%,transparent);box-shadow:0 0 12px #10b981}
+.sf-tl,.sf-tr,.sf-bl,.sf-br{border-color:#34d399!important;width:28px;height:28px}
+.focus-btn.active{background:linear-gradient(135deg,#047857,#10b981);box-shadow:0 0 8px rgba(16,185,129,.5)}
+.cont-active{color:#34d399!important}
+.cd-number{background:linear-gradient(135deg,#34d399,#10b981);-webkit-background-clip:text;background-clip:text}
+.cd-bar-fill{background:linear-gradient(90deg,#047857,#34d399)}
+#page-scan .result-cards{gap:12px;margin-bottom:16px}
+#page-scan .rcard{border-radius:20px;padding:18px 14px;border:1px solid rgba(16,185,129,.28);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#page-scan .rcard::before{height:4px}
+#page-scan .rcard.percent::before{background:linear-gradient(90deg,#064e3b,#10b981)}
+#page-scan .rcard.afterp::before{background:linear-gradient(90deg,#10b981,#a7f3d0)}
+#page-scan .rcard-label{color:var(--muted);letter-spacing:1.2px}
+#page-scan .rcard-val{font-size:34px}
+#page-scan .rcard.percent .rcard-val{color:#34d399}
+#page-scan .rcard.afterp .rcard-val{color:#10b981}
+#page-scan .toggle input:checked ~ .toggle-track{background:#10b981}
+#page-scan .section-title{color:var(--text);font-size:13px}
+#page-scan .section-title i{color:#10b981}
+#page-scan .clear-btn{background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.25);border-radius:20px;padding:5px 12px;opacity:1}
+#page-scan .h-item{border-radius:16px;padding:12px 14px;border:1px solid rgba(16,185,129,.18);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+#page-scan .h-article{font-size:13px}
+#page-scan .h-tag.pct{background:rgba(16,185,129,.18);color:#34d399}
+#page-scan .h-tag.disc{background:rgba(16,185,129,.22);color:#10b981}
+#page-scan .h-item.h-pending{border-color:rgba(16,185,129,.55);background:linear-gradient(135deg,rgba(16,185,129,.1),var(--card))}
+#page-scan .h-pending-hint{background:rgba(16,185,129,.16);color:#34d399;border-color:rgba(16,185,129,.45)}
+#page-scan .ad-prompt{border-radius:20px;border-color:rgba(16,185,129,.35)}
+#page-scan .ad-btn{background:linear-gradient(135deg,#10b981,#047857);border-radius:14px}
+html.light #gamebar-wrap{background:linear-gradient(90deg,#064e3b,#047857 50%,#064e3b)}
+html.light #page-scan .rcard,html.light #page-scan .h-item{background:#fff;border-color:rgba(6,78,59,.16);box-shadow:0 6px 18px rgba(6,78,59,.1)}
+html.light #page-scan .rcard.percent .rcard-val{color:#047857}
+html.light #page-scan .rcard.afterp .rcard-val{color:#059669}
+html.light #page-scan .h-tag.pct{color:#047857}
+html.light #page-scan .h-tag.disc{color:#059669}
