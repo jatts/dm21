@@ -216,7 +216,14 @@ if (_apCard) {
 
 window.addEventListener('pagehide', function() { if (typeof gsFlushEvents === 'function') gsFlushEvents(null); });
 window.addEventListener('beforeunload', function() { if (typeof gsFlushEvents === 'function') gsFlushEvents(null); });
-setTimeout(function() { if (typeof gsGetSession === 'function' && gsGetSession()) { if (typeof gsFlushEvents === 'function') gsFlushEvents(null); } }, 4000);
+setTimeout(function() { if (typeof window.gsSyncNow === 'function') window.gsSyncNow(); }, 4000);
+if (typeof AppDB !== 'undefined' && AppDB.ready) {
+    AppDB.ready(function() { setTimeout(function() { if (typeof window.gsSyncNow === 'function') window.gsSyncNow(); }, 500); });
+}
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && typeof window.gsSyncNow === 'function') window.gsSyncNow();
+});
+window.addEventListener('pageshow', function() { if (typeof window.gsSyncNow === 'function') window.gsSyncNow(); });
 
 /* ═══════════════════════════════════════
    BACK BUTTON

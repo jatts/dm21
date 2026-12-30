@@ -334,7 +334,7 @@ async function gasCall(session, brandFolder, mode, _retriedFresh) {
         } else {
             // scanner.js load na ho to bhi marquee Loading par na atke
             var _mn = String(window.__dbEventInfo.event || '').trim();
-            var _md = String(window.__dbEventInfo.dbUpdateDate || '').trim();
+            var _md = (typeof window.formatDbDate === 'function') ? window.formatDbDate(window.__dbEventInfo.dbUpdateDate) : String(window.__dbEventInfo.dbUpdateDate || '').trim();
             if (_mn || _md) {
                 var _mt = _mn + (_mn && _md ? '  \u2014  ' : '') + _md + ' \u2022 ';
                 var _e1 = document.getElementById('eventBannerText');
