@@ -1,3 +1,124 @@
+/* ── EVENT BANNER — Google Sheet Config se fetch ─────
+   Config sheet A2:B9 (Key/Value):
+     JDot:    banner B5, fallback event B3, DB update date B4
+     Almirah: banner B9, fallback event B7, DB update date B8
+   Brand session / DB_STATE se, refresh har 10 minute
+   ──────────────────────────────────────────────────── */
+(function() {
+    var SHEET_ID  = '1VVDJTYuP4ounKW_CLsM0Xkkt-WtvC0hnQpoo437o-OY';
+    var SEPARATOR = ' \u2022 ';
+    var lastBrand = '';
+
+    function setMarqueeText(text) {
+        var t1 = document.getElementById('eventBannerText');
+        var t2 = document.getElementById('eventBannerText2');
+        if (t1) t1.textContent = text + SEPARATOR;
+        if (t2) t2.textContent = text + SEPARATOR;
+    }
+
+    // GAS getDbInfo se aaya event/banner (database.js pass karta hai)
+    function setMarqueeFromDbInfo(info) {
+        if (!info) return false;
+        var name = String(info.bannerMessage || '').trim() || String(info.event || '').trim();
+        var date = String(info.dbUpdateDate || '').trim();
+        if (!name && !date) return false;
+        var text = name + (name && date ? '  \u2014  ' : '') + date;
+        setMarqueeText(text);
+        console.log('[Event Banner] GAS: ' + text);
+        return true;
+    }
+    window.setMarqueeFromDbInfo = setMarqueeFromDbInfo;
+    window.setMarqueeText = setMarqueeText;
+
+    function currentBrand() {
+        var b = '';
+        try {
+            if (window.DB_STATE && window.DB_STATE.activeBrand && window.DB_STATE.activeBrand !== '?')
+                b = window.DB_STATE.activeBrand;
+            else if (typeof gsGetSession === 'function') {
+                var sess = gsGetSession();
+                if (sess && sess.brand) b = sess.brand;
+            }
+        } catch (e) {}
+        b = String(b || '').toLowerCase();
+        if (b.indexOf('almirah') !== -1) return 'Almirah';
+        if (b.indexOf('junaid') !== -1 || b.indexOf('jdot') !== -1 || b.indexOf('j.') !== -1) return 'JDot';
+        return '';
+    }
+
+    // Proper CSV parse: quoted fields, commas/quotes/newlines inside quotes
+    function parseCsv(text) {
+        var rows = [], row = [], field = '', inQuotes = false;
+        for (var i = 0; i < text.length; i++) {
+            var c = text[i];
+            if (inQuotes) {
+                if (c === '"') {
+                    if (text[i + 1] === '"') { field += '"'; i++; }
+                    else inQuotes = false;
+                } else field += c;
+            } else if (c === '"') inQuotes = true;
+            else if (c === ',') { row.push(field); field = ''; }
+            else if (c === '\n' || c === '\r') {
+                if (c === '\r' && text[i + 1] === '\n') i++;
+                row.push(field); field = '';
+                if (row.length > 1 || row[0] !== '') rows.push(row);
+                row = [];
+            } else field += c;
+        }
+        row.push(field);
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        return rows;
+    }
+
+    var gasRetry = 0;
+    function fetchEventInfo() {
+        if (window.__dbEventInfo && setMarqueeFromDbInfo(window.__dbEventInfo)) {
+            lastBrand = currentBrand(); gasRetry = 0; return;
+        }
+        var brand = currentBrand() || 'JDot';
+        lastBrand = brand;
+        var sess = null;
+        try { if (typeof gsGetSession === 'function') sess = gsGetSession(); } catch(e) {}
+        if (!sess || !sess.playerId || typeof window.gasCall !== 'function') {
+            if (gasRetry < 20) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
+            return;
+        }
+        // Database check wala hi signed/authenticated raasta — alag unsigned fetch nahi
+        window.gasCall(sess, brand, 'info')
+        .then(function(data){
+            console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
+            if (data && data.success && setMarqueeFromDbInfo(data)) {
+                window.__dbEventInfo = data; gasRetry = 0; return;
+            }
+            throw new Error((data && data.message) || 'event empty');
+        })
+        .catch(function(e){
+            console.log('[Event Banner] GAS fail:', e.message);
+            var msg = (e && e.message) || '';
+            if (msg.indexOf('Session invalid') !== -1) { setMarqueeText('Event ke liye dobara login karein'); gasRetry = 0; return; }
+            if (gasRetry < 3) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
+        });
+    }
+    window.fetchEventInfo = fetchEventInfo;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(fetchEventInfo, 1500);
+        });
+    } else {
+        setTimeout(fetchEventInfo, 1500);
+    }
+
+    // Login / DB init ke baad brand set/change ho to foran refresh
+    setInterval(function() {
+        var b = currentBrand();
+        if (b && b !== lastBrand) fetchEventInfo();
+    }, 3000);
+
+    // Refresh har 10 minute
+    setInterval(fetchEventInfo, 10 * 60 * 1000);
+})();
+
 /* ═══════════════════════════════════════
    INLINE CAMERA BARCODE SCANNER
    - Continuous mode: camera OFF + countdown overlay → restart
@@ -293,122 +414,3 @@ document.getElementById('fabBtn').onclick = function() {
 };
 
 document.getElementById('torchBtn').onclick = toggleTorch;
-
-/* ── EVENT BANNER — Google Sheet Config se fetch ─────
-   Config sheet A2:B9 (Key/Value):
-     JDot:    banner B5, fallback event B3, DB update date B4
-     Almirah: banner B9, fallback event B7, DB update date B8
-   Brand session / DB_STATE se, refresh har 10 minute
-   ──────────────────────────────────────────────────── */
-(function() {
-    var SHEET_ID  = '1VVDJTYuP4ounKW_CLsM0Xkkt-WtvC0hnQpoo437o-OY';
-    var SEPARATOR = ' \u2022 ';
-    var lastBrand = '';
-
-    function setMarqueeText(text) {
-        var t1 = document.getElementById('eventBannerText');
-        var t2 = document.getElementById('eventBannerText2');
-        if (t1) t1.textContent = text + SEPARATOR;
-        if (t2) t2.textContent = text + SEPARATOR;
-    }
-
-    // GAS getDbInfo se aaya event/banner (database.js pass karta hai)
-    function setMarqueeFromDbInfo(info) {
-        if (!info) return false;
-        var name = String(info.bannerMessage || '').trim() || String(info.event || '').trim();
-        var date = String(info.dbUpdateDate || '').trim();
-        if (!name && !date) return false;
-        var text = name + (name && date ? '  \u2014  ' : '') + date;
-        setMarqueeText(text);
-        console.log('[Event Banner] GAS: ' + text);
-        return true;
-    }
-    window.setMarqueeFromDbInfo = setMarqueeFromDbInfo;
-    window.setMarqueeText = setMarqueeText;
-
-    function currentBrand() {
-        var b = '';
-        try {
-            if (window.DB_STATE && window.DB_STATE.activeBrand && window.DB_STATE.activeBrand !== '?')
-                b = window.DB_STATE.activeBrand;
-            else if (typeof gsGetSession === 'function') {
-                var sess = gsGetSession();
-                if (sess && sess.brand) b = sess.brand;
-            }
-        } catch (e) {}
-        b = String(b || '').toLowerCase();
-        if (b.indexOf('almirah') !== -1) return 'Almirah';
-        if (b.indexOf('junaid') !== -1 || b.indexOf('jdot') !== -1 || b.indexOf('j.') !== -1) return 'JDot';
-        return '';
-    }
-
-    // Proper CSV parse: quoted fields, commas/quotes/newlines inside quotes
-    function parseCsv(text) {
-        var rows = [], row = [], field = '', inQuotes = false;
-        for (var i = 0; i < text.length; i++) {
-            var c = text[i];
-            if (inQuotes) {
-                if (c === '"') {
-                    if (text[i + 1] === '"') { field += '"'; i++; }
-                    else inQuotes = false;
-                } else field += c;
-            } else if (c === '"') inQuotes = true;
-            else if (c === ',') { row.push(field); field = ''; }
-            else if (c === '\n' || c === '\r') {
-                if (c === '\r' && text[i + 1] === '\n') i++;
-                row.push(field); field = '';
-                if (row.length > 1 || row[0] !== '') rows.push(row);
-                row = [];
-            } else field += c;
-        }
-        row.push(field);
-        if (row.length > 1 || row[0] !== '') rows.push(row);
-        return rows;
-    }
-
-    var gasRetry = 0;
-    function fetchEventInfo() {
-        if (window.__dbEventInfo && setMarqueeFromDbInfo(window.__dbEventInfo)) {
-            lastBrand = currentBrand(); gasRetry = 0; return;
-        }
-        var brand = currentBrand() || 'JDot';
-        lastBrand = brand;
-        var sess = null;
-        try { if (typeof gsGetSession === 'function') sess = gsGetSession(); } catch(e) {}
-        if (!sess || !sess.playerId || typeof window.gasCall !== 'function') {
-            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
-            return;
-        }
-        // Database check wala hi signed/authenticated raasta — alag unsigned fetch nahi
-        window.gasCall(sess, brand, 'info')
-        .then(function(data){
-            console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
-            if (data && data.success && setMarqueeFromDbInfo(data)) {
-                window.__dbEventInfo = data; gasRetry = 0; return;
-            }
-            throw new Error((data && data.message) || 'event empty');
-        })
-        .catch(function(e){
-            console.log('[Event Banner] GAS fail:', e.message);
-            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 5000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
-        });
-    }
-    window.fetchEventInfo = fetchEventInfo;
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(fetchEventInfo, 1500);
-        });
-    } else {
-        setTimeout(fetchEventInfo, 1500);
-    }
-
-    // Login / DB init ke baad brand set/change ho to foran refresh
-    setInterval(function() {
-        var b = currentBrand();
-        if (b && b !== lastBrand) fetchEventInfo();
-    }, 3000);
-
-    // Refresh har 10 minute
-    setInterval(fetchEventInfo, 10 * 60 * 1000);
-})();
