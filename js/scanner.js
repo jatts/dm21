@@ -17,11 +17,36 @@
         if (t2) t2.textContent = text + SEPARATOR;
     }
 
+    // Sheet ki date cell GAS se ISO/GMT string ban kar aati hai
+    // (maslan 2026-12-14T19:00:00.000Z) — user ko simple Pakistan
+    // date dikhao, GMT/time nahi. Plain text date waisi hi rakho.
+    function formatDbDate(raw) {
+        var v = String(raw || '').trim();
+        if (!v) return '';
+        var d = null;
+        if (/T\d{2}:\d{2}/.test(v) || /GMT|UTC/i.test(v)) {
+            d = new Date(v);
+        } else {
+            var m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (m) d = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], 12));
+        }
+        if (d && !isNaN(d.getTime())) {
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Karachi', day: '2-digit',
+                    month: 'short', year: 'numeric'
+                }).format(d);
+            } catch (e) {}
+        }
+        return v.replace(/\s+\d{1,2}:\d{2}(:\d{2})?.*$/, '').trim();
+    }
+    window.formatDbDate = formatDbDate;
+
     // GAS getDbInfo se aaya event (database.js pass karta hai)
     function setMarqueeFromDbInfo(info) {
         if (!info) return false;
         var name = String(info.event || '').trim();
-        var date = String(info.dbUpdateDate || '').trim();
+        var date = formatDbDate(info.dbUpdateDate);
         if (!name && !date) return false;
         var text = name + (name && date ? '  \u2014  ' : '') + date;
         setMarqueeText(text);

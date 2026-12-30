@@ -49,6 +49,7 @@ function gsFlushEvents(onDone) {
     // localCoins NAHI bhejte — coins ka hisaab sirf server (GAS) rakhega,
     // client ke number par bharosa nahi. Server response hi authoritative hai.
     gsPost({ action: 'syncEvents', playerId: session.playerId, token: session.token,
+             timestamp: Date.now(),
              scanEvents: scanCount, adEvents: adCount, searchEvents: searchCount })
     .then(function(data) {
         gsSyncing = false;
@@ -125,3 +126,12 @@ function cancelLogout() {
     if (overlay) overlay.style.display = 'none';
 }
 
+
+// Start/login/resume par coins server se load karne ke liye forced sync.
+// gsFlushEvents(null) khaali queue par return ho jata tha, is liye boot
+// par coins kabhi sync nahi hote thay — callback dene se sync chalti hai.
+function gsSyncNow() {
+    if (typeof gsGetSession !== 'function' || !gsGetSession()) return;
+    gsFlushEvents(function() {});
+}
+window.gsSyncNow = gsSyncNow;

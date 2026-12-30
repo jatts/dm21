@@ -156,6 +156,7 @@ var PK_CITIES = [
                 hideLoginOverlay();
                 if (typeof initDatabase === 'function') initDatabase();
                 if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
+                if (typeof window.gsSyncNow === 'function') window.gsSyncNow();
             }
         });
     }
@@ -263,6 +264,7 @@ document.getElementById('loginBtn').addEventListener('click', function() {
             // DB load — login ke baad brand pata chala
             if (typeof initDatabase === 'function') initDatabase();
             if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
+            if (typeof window.gsSyncNow === 'function') window.gsSyncNow();
         } else {
             errEl.textContent = data.message || 'Login fail hua.';
         }
