@@ -40,3 +40,47 @@ html.light #page-scan .rcard.percent .rcard-val{color:#047857}
 html.light #page-scan .rcard.afterp .rcard-val{color:#059669}
 html.light #page-scan .h-tag.pct{color:#047857}
 html.light #page-scan .h-tag.disc{color:#059669}
+/* ── All portions redesign (exact features only) ── */
+.login-card{border-radius:24px!important;border:1px solid rgba(16,185,129,.35)!important;box-shadow:0 18px 44px rgba(6,78,59,.4)!important}
+.login-logo{color:#10b981!important}
+.auth-tab.active{background:linear-gradient(135deg,#047857,#10b981)!important;color:#fff!important}
+.login-input,.login-select{border-radius:14px!important;border:1px solid rgba(16,185,129,.3)!important}
+.login-input:focus,.login-select:focus{border-color:#10b981!important;box-shadow:0 0 0 3px rgba(16,185,129,.18)!important;outline:none}
+.login-btn{background:linear-gradient(135deg,#10b981,#047857)!important;border-radius:14px!important;box-shadow:0 8px 20px rgba(16,185,129,.3)}
+#page-search .search-input{border-radius:16px;border:1px solid rgba(16,185,129,.3)}
+#page-search .search-input:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.16);outline:none}
+#page-search .search-go{background:linear-gradient(135deg,#10b981,#047857);color:#fff;border:none;border-radius:16px}
+#page-search .result-table th{color:#34d399;border-bottom:1px solid rgba(16,185,129,.35)}
+#page-search .result-table td{border-bottom:1px solid rgba(16,185,129,.1)}
+#page-search .badge-pct{background:rgba(16,185,129,.18);color:#34d399}
+#page-search .badge-price{color:#10b981}
+.player-profile-card,.level-progress-wrap{border-radius:20px!important;border:1px solid rgba(16,185,129,.28)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.pp-avatar-placeholder{background:linear-gradient(135deg,#064e3b,#10b981)!important;color:#d1fae5!important}
+.pp-avatar-edit,.pp-edit-btn{color:#10b981!important}
+.big-bar-fill{background:linear-gradient(90deg,#047857,#34d399)!important}
+.level-badge-big{background:linear-gradient(135deg,#047857,#10b981)!important;color:#fff!important}
+.stat-card{border-radius:18px!important;border:1px solid rgba(16,185,129,.22)!important;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.stat-card-val{color:#34d399}
+.achievements-grid>*{border-radius:16px!important;border:1px solid rgba(16,185,129,.2)}
+.lb-tab.active{background:linear-gradient(135deg,#047857,#10b981)!important;color:#fff!important}
+.lb-refresh-btn{color:#10b981!important;border-color:rgba(16,185,129,.4)!important}
+.settings-section-title{color:#34d399!important}
+.setting-row{border-radius:16px!important;border:1px solid rgba(16,185,129,.18)!important}
+.setting-btn{background:linear-gradient(135deg,#10b981,#047857)!important;color:#fff!important;border-radius:12px!important}
+.theme-opt.active{background:linear-gradient(135deg,#047857,#10b981)!important;color:#fff!important}
+.event-banner--settings{border-color:rgba(16,185,129,.35)!important;background:linear-gradient(90deg,rgba(6,78,59,.25),rgba(16,185,129,.12))!important}
+.event-banner-dot{background:#10b981!important;box-shadow:0 0 6px #10b981!important}
+.calc-sheet{border-radius:26px 26px 0 0!important;border-top:2px solid rgba(16,185,129,.5)!important}
+.calc-pct-badge{background:linear-gradient(135deg,#047857,#10b981)!important}
+.calc-key{border-radius:16px!important;border:1px solid rgba(16,185,129,.2)!important}
+.calc-key:active{background:#10b981!important;color:#fff!important}
+.calc-key.key-enter{background:linear-gradient(135deg,#10b981,#047857)!important;color:#fff!important}
+#bottom-nav{border-top:1px solid rgba(16,185,129,.3)!important}
+.nav-btn.active{color:#10b981!important}
+.fab-btn{background:linear-gradient(135deg,#10b981,#047857)!important;box-shadow:0 10px 24px rgba(16,185,129,.45)!important;color:#fff!important}
+.loading-spinner{border-top-color:#10b981!important}
+.loading-bar-fill{background:linear-gradient(90deg,#047857,#34d399)!important}
+.net-try-btn{background:linear-gradient(135deg,#10b981,#047857)!important;color:#fff!important}
+html.light .login-card,html.light .player-profile-card,html.light .level-progress-wrap,html.light .stat-card,html.light .setting-row{background:#fff!important;border-color:rgba(6,78,59,.16)!important;box-shadow:0 6px 18px rgba(6,78,59,.1)!important}
+html.light .stat-card-val,html.light .settings-section-title{color:#047857!important}
+html.light #page-search .badge-pct{color:#047857}
