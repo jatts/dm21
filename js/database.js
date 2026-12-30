@@ -278,7 +278,7 @@ async function gasCall(session, brandFolder, mode) {
             method: 'POST', redirect: 'follow', cache: 'no-store',
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify({ action: 'getDbInfo', playerId: session.playerId,
-                token: session.token, brand: brandFolder, mode: mode || 'info' }),
+                token: session.token, brand: brandFolder, mode: mode || 'info', timestamp: Date.now() }),
             signal: controller.signal
         });
     } catch (e) {

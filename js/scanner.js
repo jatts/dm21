@@ -376,7 +376,7 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         var sess = null;
         try { if (typeof gsGetSession === 'function') sess = gsGetSession(); } catch(e) {}
         if (!sess || !sess.playerId || typeof window.gasCall !== 'function') {
-            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 3000); }
+            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
             return;
         }
         // Database check wala hi signed/authenticated raasta — alag unsigned fetch nahi
@@ -390,7 +390,7 @@ document.getElementById('torchBtn').onclick = toggleTorch;
         })
         .catch(function(e){
             console.log('[Event Banner] GAS fail:', e.message);
-            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 5000); }
+            if (gasRetry < 10) { gasRetry++; setTimeout(fetchEventInfo, 5000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
         });
     }
     window.fetchEventInfo = fetchEventInfo;
