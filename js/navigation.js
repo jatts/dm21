@@ -11,6 +11,10 @@ function showPage(name, btn) {
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
     document.getElementById(`page-${name}`).classList.add('active');
     btn.classList.add('active');
+    if (name==='settings') {
+        // Settings khulte hi marquee fresh load — sheet change foran dikhe
+        if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
+    }
     if (name==='stats') {
         updateStatsPage();
         // Pehle events sync karo GS pe, phir fresh leaderboard load karo
