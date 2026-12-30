@@ -71,10 +71,14 @@
     }
 
     var gasRetry = 0;
+    var fetchInFlight = false;
     function fetchEventInfo() {
-        if (window.__dbEventInfo && setMarqueeFromDbInfo(window.__dbEventInfo)) {
-            lastBrand = currentBrand(); gasRetry = 0; return;
-        }
+        // Cached text sirf display ke liye hai — sheet mein change ho to
+        // naya text laane ke liye har dafa GAS se FRESH fetch karni hai.
+        // (Pehle cache milte hi return ho jata tha, is liye sheet change
+        // ke baad bhi purana event chalta rehta tha.)
+        if (window.__dbEventInfo) setMarqueeFromDbInfo(window.__dbEventInfo);
+        if (fetchInFlight) return;
         var brand = currentBrand() || 'JDot';
         lastBrand = brand;
         var sess = null;
@@ -84,8 +88,10 @@
             return;
         }
         // Database check wala hi signed/authenticated raasta — alag unsigned fetch nahi
+        fetchInFlight = true;
         window.gasCall(sess, brand, 'info')
         .then(function(data){
+            fetchInFlight = false;
             console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
             if (data && data.success && setMarqueeFromDbInfo(data)) {
                 window.__dbEventInfo = data; gasRetry = 0; return;
@@ -93,6 +99,7 @@
             throw new Error((data && data.message) || 'event empty');
         })
         .catch(function(e){
+            fetchInFlight = false;
             console.log('[Event Banner] GAS fail:', e.message);
             var msg = (e && e.message) || '';
             if (msg.indexOf('Session invalid') !== -1) {
@@ -105,7 +112,8 @@
                 }
                 setMarqueeText('Event ke liye dobara login karein'); gasRetry = 0; return;
             }
-            if (gasRetry < 3) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
+            if (gasRetry < 3) { gasRetry++; setTimeout(fetchEventInfo, 3000); }
+            else { if (!window.__dbEventInfo) setMarqueeText('Koi event nahi'); gasRetry = 0; }
         });
     }
     window.fetchEventInfo = fetchEventInfo;
@@ -133,6 +141,14 @@
 
     // Refresh har 10 minute
     setInterval(fetchEventInfo, 10 * 60 * 1000);
+
+    // App background se wapas aaye (Android WebView page reload nahi
+    // karta, wahi purani page resume hoti hai) to sheet ka naya
+    // event/banner foran load karo
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) fetchEventInfo();
+    });
+    window.addEventListener('pageshow', function() { fetchEventInfo(); });
 })();
 
 /* ═══════════════════════════════════════
