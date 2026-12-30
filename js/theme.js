@@ -21,7 +21,15 @@ function setTheme(mode) {
 }
 
 // Apply saved theme on boot — default LIGHT (user manually dark kar sakta hai)
+// One-time reset: redesign migration ne theme dark save kar diya tha;
+// old UI revert ke baad ek dafa light par wapas lao (AppDB/IndexedDB
+// mein saved dark bhi saaf ho), phir user ki choice respect hogi.
 (function() {
+    if (!AppDB.get('oldUiThemeReset20261230')) {
+        AppDB.set('oldUiThemeReset20261230', '1');
+        setTheme('light');
+        return;
+    }
     const saved = AppDB.get('theme', 'light');
     if (saved === 'light') setTheme('light');
 })();

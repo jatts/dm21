@@ -21,6 +21,13 @@
     <script>
         (function() {
             try {
+                // One-time reset: redesign ne saved theme dark kar diya tha,
+                // old UI ka default LIGHT hai — ek dafa wapas light karo.
+                // Uske baad user ki apni Dark/Light choice chalegi.
+                if (!localStorage.getItem('oldUiThemeResetHead20261230')) {
+                    localStorage.setItem('oldUiThemeResetHead20261230', '1');
+                    localStorage.setItem('theme', 'light');
+                }
                 var t = localStorage.getItem('theme');
                 if (t === null || t === 'light') {
                     document.documentElement.classList.add('light');
@@ -32,26 +39,26 @@
     </script>
 
     <!-- Vendor CSS: FontAwesome icons -->
-    <link rel="stylesheet" href="assets/css/all.min.css?v=20261230o">
+    <link rel="stylesheet" href="assets/css/all.min.css?v=20261230p">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <!-- App CSS — each file covers one section of the UI -->
-    <link rel="stylesheet" href="css/variables.css?v=20261230o">   <!-- CSS vars, base, light mode, body -->
-    <link rel="stylesheet" href="css/gamebar.css?v=20261230o">     <!-- Top gamebar (coins, level, scans) -->
-    <link rel="stylesheet" href="css/layout.css?v=20261230o">      <!-- Page container, bottom nav -->
-    <link rel="stylesheet" href="css/scanner.css?v=20261230o">     <!-- Camera box, torch, focus, countdown -->
-    <link rel="stylesheet" href="css/results.css?v=20261230o">     <!-- Result cards, price calculator, toggles -->
-    <link rel="stylesheet" href="css/history.css?v=20261230o">     <!-- Ad prompt, section header, scan history -->
-    <link rel="stylesheet" href="css/stats.css?v=20261230o">       <!-- Stats page, profile, achievements, rank, theme toggle -->
-    <link rel="stylesheet" href="css/settings.css?v=20261230o">    <!-- Settings page, toast, loading screen -->
-    <link rel="stylesheet" href="css/auth.css?v=20261230o">        <!-- Login/signup overlay, tabs, dropdowns -->
-    <link rel="stylesheet" href="css/leaderboard.css?v=20261230o"> <!-- Leaderboard tabs, list, badges -->
+    <link rel="stylesheet" href="css/variables.css?v=20261230p">   <!-- CSS vars, base, light mode, body -->
+    <link rel="stylesheet" href="css/gamebar.css?v=20261230p">     <!-- Top gamebar (coins, level, scans) -->
+    <link rel="stylesheet" href="css/layout.css?v=20261230p">      <!-- Page container, bottom nav -->
+    <link rel="stylesheet" href="css/scanner.css?v=20261230p">     <!-- Camera box, torch, focus, countdown -->
+    <link rel="stylesheet" href="css/results.css?v=20261230p">     <!-- Result cards, price calculator, toggles -->
+    <link rel="stylesheet" href="css/history.css?v=20261230p">     <!-- Ad prompt, section header, scan history -->
+    <link rel="stylesheet" href="css/stats.css?v=20261230p">       <!-- Stats page, profile, achievements, rank, theme toggle -->
+    <link rel="stylesheet" href="css/settings.css?v=20261230p">    <!-- Settings page, toast, loading screen -->
+    <link rel="stylesheet" href="css/auth.css?v=20261230p">        <!-- Login/signup overlay, tabs, dropdowns -->
+    <link rel="stylesheet" href="css/leaderboard.css?v=20261230p"> <!-- Leaderboard tabs, list, badges -->
 
     <!-- Vendor JS: sql.js (SQLite in browser) -->
-    <script defer src="assets/js/sql-wasm.min.js?v=20261230o"></script>
+    <script defer src="assets/js/sql-wasm.min.js?v=20261230p"></script>
 
     <!-- ═══════════════════════════════════════
          CAPACITOR BRIDGE
@@ -970,26 +977,26 @@
 ══════════════════════════════════════ -->
 
 <!-- 1. Storage layer (must be first — everything depends on AppDB) -->
-<script defer src="js/appdb.js?v=20261230o"></script>
-<script defer src="js/utils.js?v=20261230o"></script>
-<script defer src="js/history.js?v=20261230o"></script>
-<script defer src="js/gamebar.js?v=20261230o"></script>
-<script defer src="js/lookup.js?v=20261230o"></script>
-<script defer src="js/scanner.js?v=20261230o"></script>
-<script defer src="js/search.js?v=20261230o"></script>
-<script defer src="js/calculator.js?v=20261230o"></script>
-<script defer src="js/navigation.js?v=20261230o"></script>
-<script defer src="js/stats.js?v=20261230o"></script>
-<script defer src="js/theme.js?v=20261230o"></script>
-<script defer src="js/settings.js?v=20261230o"></script>
-<script defer src="js/avatar.js?v=20261230o"></script>
-<script defer src="js/auth.js?v=20261230o"></script>
-<script defer src="js/database.js?v=20261230o"></script>
-<script defer src="js/sync.js?v=20261230o"></script>
-<script defer src="js/profile.js?v=20261230o"></script>
-<script defer src="js/leaderboard.js?v=20261230o"></script>
-<script defer src="js/connectivity.js?v=20261230o"></script>
-<script defer src="js/boot.js?v=20261230o"></script>
+<script defer src="js/appdb.js?v=20261230p"></script>
+<script defer src="js/utils.js?v=20261230p"></script>
+<script defer src="js/history.js?v=20261230p"></script>
+<script defer src="js/gamebar.js?v=20261230p"></script>
+<script defer src="js/lookup.js?v=20261230p"></script>
+<script defer src="js/scanner.js?v=20261230p"></script>
+<script defer src="js/search.js?v=20261230p"></script>
+<script defer src="js/calculator.js?v=20261230p"></script>
+<script defer src="js/navigation.js?v=20261230p"></script>
+<script defer src="js/stats.js?v=20261230p"></script>
+<script defer src="js/theme.js?v=20261230p"></script>
+<script defer src="js/settings.js?v=20261230p"></script>
+<script defer src="js/avatar.js?v=20261230p"></script>
+<script defer src="js/auth.js?v=20261230p"></script>
+<script defer src="js/database.js?v=20261230p"></script>
+<script defer src="js/sync.js?v=20261230p"></script>
+<script defer src="js/profile.js?v=20261230p"></script>
+<script defer src="js/leaderboard.js?v=20261230p"></script>
+<script defer src="js/connectivity.js?v=20261230p"></script>
+<script defer src="js/boot.js?v=20261230p"></script>
 
 
 
@@ -1028,7 +1035,7 @@
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=20261230o').catch(function (e) {
+        navigator.serviceWorker.register('sw.js?v=20261230p').catch(function (e) {
             console.warn('[SW] register failed:', e);
         });
     });
