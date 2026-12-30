@@ -84,3 +84,12 @@ html.light #page-scan .h-tag.disc{color:#059669}
 html.light .login-card,html.light .player-profile-card,html.light .level-progress-wrap,html.light .stat-card,html.light .setting-row{background:#fff!important;border-color:rgba(6,78,59,.16)!important;box-shadow:0 6px 18px rgba(6,78,59,.1)!important}
 html.light .stat-card-val,html.light .settings-section-title{color:#047857!important}
 html.light #page-search .badge-pct{color:#047857}
+
+/* Splash — existing app icon */
+#loading{background:radial-gradient(circle at 50% 35%,#064e3b 0%,#04241b 55%,#02150f 100%)!important}
+.splash-logo-img{width:128px;height:128px;border-radius:28px;box-shadow:0 18px 44px rgba(16,185,129,.35);margin-bottom:18px}
+#loading .loading-logo{color:#d1fae5!important}
+#loading .loading-msg{color:#a7f3d0!important}
+html.light #loading{background:radial-gradient(circle at 50% 35%,#d1fae5 0%,#ecfdf5 60%,#f0fdf4 100%)!important}
+html.light #loading .loading-logo{color:#064e3b!important}
+html.light #loading .loading-msg{color:#047857!important}
