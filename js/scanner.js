@@ -1,7 +1,8 @@
 /* ── EVENT BANNER — Google Sheet Config se fetch ─────
    Config sheet A2:B9 (Key/Value):
-     JDot:    banner B5, fallback event B3, DB update date B4
-     Almirah: banner B9, fallback event B7, DB update date B8
+     JDot:    event B3, DB update date B4
+     Almirah: event B7, DB update date B8
+   (B5/B9 banner cells marquee mein use nahi hote)
    Brand session / DB_STATE se, refresh har 10 minute
    ──────────────────────────────────────────────────── */
 (function() {
@@ -16,10 +17,10 @@
         if (t2) t2.textContent = text + SEPARATOR;
     }
 
-    // GAS getDbInfo se aaya event/banner (database.js pass karta hai)
+    // GAS getDbInfo se aaya event (database.js pass karta hai)
     function setMarqueeFromDbInfo(info) {
         if (!info) return false;
-        var name = String(info.bannerMessage || '').trim() || String(info.event || '').trim();
+        var name = String(info.event || '').trim();
         var date = String(info.dbUpdateDate || '').trim();
         if (!name && !date) return false;
         var text = name + (name && date ? '  \u2014  ' : '') + date;
@@ -92,7 +93,7 @@
         window.gasCall(sess, brand, 'info')
         .then(function(data){
             fetchInFlight = false;
-            console.log('[Event Banner] GAS response', data && data.success, data && data.event, data && data.bannerMessage);
+            console.log('[Event Banner] GAS response', data && data.success, data && data.event);
             if (data && data.success && setMarqueeFromDbInfo(data)) {
                 window.__dbEventInfo = data; gasRetry = 0; return;
             }
@@ -144,7 +145,7 @@
 
     // App background se wapas aaye (Android WebView page reload nahi
     // karta, wahi purani page resume hoti hai) to sheet ka naya
-    // event/banner foran load karo
+    // event foran load karo
     document.addEventListener('visibilitychange', function() {
         if (!document.hidden) fetchEventInfo();
     });
