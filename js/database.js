@@ -308,6 +308,17 @@ async function gasCall(session, brandFolder, mode) {
         };
         if (typeof window.setMarqueeFromDbInfo === 'function') {
             window.setMarqueeFromDbInfo(window.__dbEventInfo);
+        } else {
+            // scanner.js load na ho to bhi marquee Loading par na atke
+            var _mn = String(window.__dbEventInfo.bannerMessage || '').trim() || String(window.__dbEventInfo.event || '').trim();
+            var _md = String(window.__dbEventInfo.dbUpdateDate || '').trim();
+            if (_mn || _md) {
+                var _mt = _mn + (_mn && _md ? '  \u2014  ' : '') + _md + ' \u2022 ';
+                var _e1 = document.getElementById('eventBannerText');
+                var _e2 = document.getElementById('eventBannerText2');
+                if (_e1) _e1.textContent = _mt;
+                if (_e2) _e2.textContent = _mt;
+            }
         }
     }
     return data;
