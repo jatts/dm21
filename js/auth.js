@@ -140,11 +140,24 @@ var PK_CITIES = [
 // Check session on boot - show login if no valid session
 (function() {
     var session = gsGetSession();
-    if (!session) {
-        showLoginOverlay();
-    } else {
-        // Already logged in - update UI
+    if (session) {
         gsUpdateUI(session);
+    } else {
+        showLoginOverlay();
+    }
+    // Session IndexedDB mein ho sakta hai jo async load hota hai —
+    // ready hone par dobara check karo, warna har app-open par
+    // login screen / purana token wala masla aata tha.
+    if (typeof AppDB !== 'undefined' && AppDB.ready) {
+        AppDB.ready(function() {
+            var s2 = gsGetSession();
+            if (s2 && s2.playerId) {
+                gsUpdateUI(s2);
+                hideLoginOverlay();
+                if (typeof initDatabase === 'function') initDatabase();
+                if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
+            }
+        });
     }
 })();
 
@@ -249,6 +262,7 @@ document.getElementById('loginBtn').addEventListener('click', function() {
             showToast('Welcome ' + session.name + '!', 'success', 2500);
             // DB load — login ke baad brand pata chala
             if (typeof initDatabase === 'function') initDatabase();
+            if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
         } else {
             errEl.textContent = data.message || 'Login fail hua.';
         }
@@ -314,6 +328,7 @@ document.getElementById('signupBtn').addEventListener('click', function() {
             showToast('Account ban gaya! Welcome ' + name + '!', 'success', 3000);
             // DB load — signup ke baad brand pata chala
             if (typeof initDatabase === 'function') initDatabase();
+            if (typeof window.fetchEventInfo === 'function') window.fetchEventInfo();
         } else {
             errEl.textContent = data.message || 'Signup fail hua. Dobara try karein.';
         }
