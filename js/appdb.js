@@ -7,6 +7,15 @@
 var AppDB = (function() {
     var DB_NAME = 'DiscountManagerDB', DB_VERSION = 1, STORE = 'appdata';
     var cache = {}, idb = null;
+    // Boot ke baad likhi gayi keys — IDB ka purana data inhein overwrite na kare
+    var dirty = {};
+    // IDB load complete hone par ready callbacks (session isi par depend karta hai)
+    var readyCbs = [], isReady = false;
+    function fireReady() {
+        if (isReady) return;
+        isReady = true;
+        readyCbs.splice(0).forEach(function(cb) { try { cb(); } catch(e) {} });
+    }
 
     // localStorage safely try karo (SmartWebView mein fail ho sakta hai)
     function lsGet(k) {
@@ -44,18 +53,23 @@ var AppDB = (function() {
                     var req2 = tx.objectStore(STORE).getAll();
                     req2.onsuccess = function(ev) {
                         (ev.target.result||[]).forEach(function(r) {
-                            // IDB data cache mein dalo (IDB wins)
-                            cache[r.k] = r.v;
+                            // IDB data cache mein dalo — lekin boot ke baad
+                            // likhi gayi (dirty) key ka naya value purane
+                            // IDB value se overwrite na ho (fresh token!)
+                            if (!dirty[r.k]) cache[r.k] = r.v;
                         });
+                        fireReady();
                     };
-                } catch(ex) {}
+                    req2.onerror = function() { fireReady(); };
+                } catch(ex) { fireReady(); }
                 cb(idb);
             };
-            req.onerror = function() { cb(null); };
-        } catch(e) { cb(null); }
+            req.onerror = function() { fireReady(); cb(null); };
+        } catch(e) { fireReady(); cb(null); }
     }
 
     function write(key, val) {
+        dirty[key] = true;
         // 1. Memory cache (instant - sync reads work)
         cache[key] = val;
         // 2. localStorage (agar available ho)
@@ -70,6 +84,7 @@ var AppDB = (function() {
     }
 
     function del(key) {
+        dirty[key] = true;
         delete cache[key];
         lsRemove(key);
         openDB(function(db) {
@@ -79,8 +94,13 @@ var AppDB = (function() {
     }
 
     openDB(function(){}); // early init
+    setTimeout(fireReady, 3000); // IDB hang ho to ready hamesha ke liye na ruke
 
     return {
+        // IDB se persisted data cache mein aa jaye to cb chalega.
+        // Session/token boot par isi ka wait kare — warna purana ya
+        // khaali session parh kar "dobara login" aa jata tha.
+        ready:   function(cb) { if (isReady) { try { cb(); } catch(e) {} } else readyCbs.push(cb); },
         get:     function(k, d) {
             var v = cache[k];
             // Cache miss? Try localStorage as fallback

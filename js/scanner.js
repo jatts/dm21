@@ -95,18 +95,34 @@
         .catch(function(e){
             console.log('[Event Banner] GAS fail:', e.message);
             var msg = (e && e.message) || '';
-            if (msg.indexOf('Session invalid') !== -1) { setMarqueeText('Event ke liye dobara login karein'); gasRetry = 0; return; }
+            if (msg.indexOf('Session invalid') !== -1) {
+                // Purana token tha, IndexedDB se fresh session aa sakta hai —
+                // ready ke baad ek retry, phir bhi invalid ho to login message
+                if (gasRetry < 2 && typeof AppDB !== 'undefined' && AppDB.ready) {
+                    gasRetry++;
+                    AppDB.ready(function(){ setTimeout(fetchEventInfo, 500); });
+                    return;
+                }
+                setMarqueeText('Event ke liye dobara login karein'); gasRetry = 0; return;
+            }
             if (gasRetry < 3) { gasRetry++; setTimeout(fetchEventInfo, 3000); } else { setMarqueeText('Koi event nahi'); gasRetry = 0; }
         });
     }
     window.fetchEventInfo = fetchEventInfo;
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() {
+    function scheduleFirstFetch() {
+        // Session IndexedDB se load hone ke baad hi pehli fetch —
+        // warna purana/khaali token ja kar Session invalid aa jata tha
+        if (typeof AppDB !== 'undefined' && AppDB.ready) {
+            AppDB.ready(function(){ setTimeout(fetchEventInfo, 500); });
+        } else {
             setTimeout(fetchEventInfo, 1500);
-        });
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', scheduleFirstFetch);
     } else {
-        setTimeout(fetchEventInfo, 1500);
+        scheduleFirstFetch();
     }
 
     // Login / DB init ke baad brand set/change ho to foran refresh

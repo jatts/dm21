@@ -262,7 +262,7 @@ function _reportNet(ok) {
 }
 
 /* ── GAS: get DB info (version + download URL) ────────── */
-async function gasCall(session, brandFolder, mode) {
+async function gasCall(session, brandFolder, mode, _retriedFresh) {
     const gasUrl = (typeof GS_SCRIPT_URL !== 'undefined') ? GS_SCRIPT_URL : null;
     if (!gasUrl) throw new Error('Server URL missing — auth.js load order check karo');
 
@@ -297,7 +297,31 @@ async function gasCall(session, brandFolder, mode) {
     // reachable hai, chahe data.success false ho (e.g. session expired). Ye
     // connectivity issue nahi hai, isliye "online" report karte hain.
     _reportNet(true);
-    if (!data.success) throw new Error(data.message || 'Server error');
+    if (!data.success) {
+        // Session invalid ho to ek dafa fresh stored session se retry —
+        // boot par purana token parha gaya ho aur IndexedDB se naya token
+        // baad mein aaya ho to manual logout/login ki zaroorat nahi.
+        var _msg = String(data.message || '');
+        if (!_retriedFresh && /session|token|login/i.test(_msg) &&
+            typeof gsGetSession === 'function') {
+            var _fresh = null;
+            try { _fresh = gsGetSession(); } catch (e) {}
+            if (_fresh && _fresh.playerId && _fresh.token &&
+                _fresh.token !== session.token) {
+                return gasCall(_fresh, brandFolder, mode, true);
+            }
+            // Token wahi hai — AppDB ready ka wait karke ek retry
+            if (typeof AppDB !== 'undefined' && AppDB.ready) {
+                await new Promise(function (res) { AppDB.ready(res); });
+                try { _fresh = gsGetSession(); } catch (e) {}
+                if (_fresh && _fresh.playerId && _fresh.token &&
+                    _fresh.token !== session.token) {
+                    return gasCall(_fresh, brandFolder, mode, true);
+                }
+            }
+        }
+        throw new Error(data.message || 'Server error');
+    }
     // Marquee event info GAS se (Config sheet private hai, direct fetch nahi)
     if (data.event !== undefined || data.bannerMessage !== undefined || data.dbUpdateDate !== undefined) {
         window.__dbEventInfo = {
