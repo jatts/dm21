@@ -1,0 +1,163 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DM Admin Panel</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#07130f;color:#eafff5;padding-bottom:76px}
+header{background:linear-gradient(135deg,#064e3b,#059669);padding:18px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}.card{background:#0d2119;border:1px solid #1d4d3a;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;font-size:13px;margin:10px 0 5px;color:#a7f3d0}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #2b6b52;background:#07130f;color:#fff;font-size:15px}
+button{background:#10b981;color:#03251a;border:0;border-radius:10px;padding:12px 16px;font-weight:700;margin:8px 6px 0 0;cursor:pointer}button.alt{background:#134e3a;color:#d1fae5}button:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.seg{background:#0d2119;border:1px solid #1d4d3a;border-radius:18px;padding:20px 14px;text-align:left;color:#eafff5;font-size:16px}.seg small{display:block;color:#9fc7b5;font-weight:400;margin-top:6px}
+.hide{display:none}.ok{color:#6ee7b7}.err{color:#fca5a5}.muted{color:#9fc7b5;font-size:13px}pre{white-space:pre-wrap;word-break:break-word;background:#03100b;padding:12px;border-radius:10px;max-height:320px;overflow:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0a1f16;border-top:1px solid #1d4d3a;display:flex;justify-content:space-around;padding:10px}nav button{background:none;color:#d1fae5;margin:0}
+.steps{display:flex;gap:6px}.dot{flex:1;text-align:center;padding:8px;border-radius:99px;background:#123528;color:#9fc7b5;font-size:12px}.dot.on{background:#10b981;color:#03251a;font-weight:700}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #03251a;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #1d4d3a;padding:7px;text-align:left}
+</style></head><body>
+<header><h1>DM Admin Panel</h1><p>Assalam o Alaikum · Discount Manager</p></header>
+<main>
+<section id="home" class="page">
+<div class="card"><h2>Aaj Ka Khulasa</h2><div id="summary" class="muted">Login ke baad counts yahan aayenge.</div></div>
+<div class="grid">
+<button class="seg" onclick="show('dash')">Dashboard<small>Counts aur history</small></button>
+<button class="seg" onclick="show('notify')">Notification<small>Sab / department / user</small></button>
+<button class="seg" onclick="show('db')">Database Update<small>Excel se DB, step-wise</small></button>
+<button class="seg" onclick="show('events')">Events<small>Events aur templates</small></button>
+<button class="seg" onclick="show('people')">Employees<small>Employees aur departments</small></button>
+<button class="seg" onclick="show('settings')">Settings<small>Login aur password save</small></button>
+</div></section>
+
+<section id="settings" class="page hide"><div class="card"><h2>Login / Settings</h2>
+<label>Username</label><input id="username" value="admin">
+<label>Admin Password</label><input id="password" type="password" placeholder="Password likhein">
+<label><input id="savePw" type="checkbox" style="width:auto" onchange="toggleSave()"> Password save karo (is phone par)</label>
+<button onclick="login()">Login Test</button><button class="alt" onclick="loadAll()">Sab Data Load Karo</button>
+<div id="loginStatus"></div></div>
+<div class="card"><h2>Errors Log</h2><button class="alt" onclick="copyErrors()">Sab Copy Karo</button><button class="alt" onclick="errors=[];renderErrors()">Clear</button><pre id="errLog">Koi error nahi</pre></div></section>
+
+<section id="dash" class="page hide"><div class="card"><h2>Dashboard</h2><button onclick="loadAll()">Load Karo</button><div id="stats" class="grid" style="margin-top:12px"></div><h3>History</h3><pre id="history">-</pre></div></section>
+
+<section id="notify" class="page hide"><div class="card"><h2>Notification</h2>
+<label>Title</label><input id="nTitle" value="Test Notification">
+<label>Message</label><textarea id="nBody" rows="3">Ye Discount Manager Admin se test notification hai.</textarea>
+<label>Department</label><select id="nDept"><option value="">Department select karein</option></select>
+<label>Username (ek user)</label><input id="nUser" placeholder="Employee username">
+<div><button class="sendBtn" onclick="sendNotify('all',this)">Sab Ko Bhejo</button>
+<button class="sendBtn alt" onclick="sendNotify('department',this)">Department Ko Bhejo</button>
+<button class="sendBtn alt" onclick="sendNotify('specific',this)">Ek User Ko Bhejo</button></div>
+<div id="notifyStatus"></div></div></section>
+
+<section id="db" class="page hide"><div class="card"><h2>Database Update</h2>
+<div class="steps"><span class="dot on" id="d1">1 Brand</span><span class="dot" id="d2">2 Excel</span><span class="dot" id="d3">3 Preview</span><span class="dot" id="d4">4 Publish</span></div>
+<div id="step1"><label>Brand</label><select id="brand"><option>JDot</option><option>Almirah</option></select>
+<label>Event Naam</label><input id="eventName" placeholder="Winter Clearance Sale 2026">
+<label>DB Date</label><input id="dbDate" type="date">
+<button onclick="goStep(2)">Agla Step</button></div>
+<div id="step2" class="hide"><label>Excel File (.xlsx)</label><input id="excel" type="file" accept=".xlsx">
+<button class="alt" onclick="sample()">Sample Test Excel</button><button onclick="preview()">Preview Dekho</button></div>
+<div id="step3" class="hide"><div id="previewBox"></div><button onclick="goStep(4)">Agla Step</button></div>
+<div id="step4" class="hide"><p class="muted">Publish abhi band hai (test mode). GAS/Drive par kuch nahi jayega.</p>
+<button disabled>Publish (band hai)</button></div>
+</div></section>
+
+<section id="events" class="page hide"><div class="card"><h2>Events / Templates</h2><button onclick="loadEvents()">Load Karo</button><pre id="eventsBox">-</pre></div></section>
+<section id="people" class="page hide"><div class="card"><h2>Employees / Departments</h2><button onclick="loadPeople()">Load Karo</button><pre id="peopleBox">-</pre></div></section>
+</main>
+<nav><button onclick="show('home')">Home</button><button onclick="show('notify')">Notification</button><button onclick="show('db')">Database</button><button onclick="show('settings')">Settings</button></nav>
+<script>
+const GAS='https://script.google.com/macros/s/AKfycbyGxvmythZG4SV5B8e_VYrlKahZjFlNdOy8P1VvAuzVt3zIDPma9V1bn-AfqmCZaurU/exec';
+let errors=[],rows=[];
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hide'));$(id).classList.remove('hide');scrollTo(0,0)}
+function logErr(action,e,req){errors.unshift(`[${new Date().toLocaleString()}] ${action}\nError: ${e.message||e}\nRequest: ${JSON.stringify(req||{},null,2)}`);renderErrors()}
+function renderErrors(){$('errLog').textContent=errors.length?errors.join('\n\n'):'Koi error nahi'}
+function copyErrors(){navigator.clipboard&&navigator.clipboard.writeText(errors.join('\n\n'));alert('Errors copy ho gaye')}
+function toggleSave(){if($('savePw').checked){localStorage.setItem('dmAdminPw',$('password').value)}else{localStorage.removeItem('dmAdminPw')}}
+(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true}})();
+async function api(action,payload){
+ const body=Object.assign({action,username:$('username').value.trim(),password:$('password').value},payload||{});
+ try{
+  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('GAS jawab samajh nahi aaya')}
+  if(!j.success)throw new Error(j.error||'Fail');
+  return j;
+ }catch(e){const safe=Object.assign({},body);delete safe.password;logErr(action,e,safe);throw e}
+}
+async function login(){try{const j=await api('login');if($('savePw').checked)localStorage.setItem('dmAdminPw',$('password').value);
+ $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+(j.role||'-')+'</p>';loadAll()}catch(e){$('loginStatus').innerHTML='<p class="err">'+e.message+'</p>'}}
+async function loadAll(){try{
+ const [emp,dep,his]=await Promise.all([api('getEmployees'),api('getDepartments'),api('getHistory')]);
+ $('summary').textContent=`Employees ${ (emp.employees||[]).length } · Departments ${(dep.departments||[]).length} · History ${(his.history||[]).length}`;
+ $('stats').innerHTML=`<div class="card">Employees<b style="display:block;font-size:24px">${(emp.employees||[]).length}</b></div><div class="card">Departments<b style="display:block;font-size:24px">${(dep.departments||[]).length}</b></div>`;
+ $('history').textContent=JSON.stringify(his.history||[],null,2);
+ $('nDept').innerHTML='<option value="">Department select karein</option>'+(dep.departments||[]).map(d=>`<option>${d}</option>`).join('');
+}catch(e){$('summary').innerHTML='<span class="err">'+e.message+'</span>'}}
+async function sendNotify(type,btn){
+ if(!confirm(type==='all'?'Ye SAB employees ko jayegi. Bhejun?':'Notification bhejun?'))return;
+ const btns=document.querySelectorAll('.sendBtn');btns.forEach(b=>b.disabled=true);
+ const old=btn.innerHTML;btn.innerHTML='<span class="spin"></span> Bhej raha hai…';
+ const t0=Date.now();const tick=setInterval(()=>{$('notifyStatus').innerHTML=`<p class="muted">Notification ja rahi hai… ${Math.round((Date.now()-t0)/1000)}s, dobara tap na karein</p>`},500);
+ try{
+  const payload={title:$('nTitle').value,body:$('nBody').value,targetType:type,employees:type==='specific'?[$('nUser').value.trim()]:[],departments:type==='department'?[$('nDept').value]:[]};
+  const j=await api('send',payload);
+  $('notifyStatus').innerHTML=`<p class="ok">Notification bhej di gayi ✓ Sent: ${j.sent??'-'} · Failed: ${j.failed??'-'} · Total: ${j.total??'-'}</p>`;
+ }catch(e){$('notifyStatus').innerHTML='<p class="err">Fail: '+e.message+'</p>'}
+ clearInterval(tick);btns.forEach(b=>b.disabled=false);btn.innerHTML=old;
+}
+async function loadPeople(){try{const [e,d]=await Promise.all([api('getEmployees'),api('getDepartments')]);
+ $('peopleBox').textContent='Departments:\n'+(d.departments||[]).join('\n')+'\n\nEmployees:\n'+(e.employees||[]).join('\n')}catch(e){$('peopleBox').textContent=e.message}}
+async function loadEvents(){try{const [e,t]=await Promise.all([api('getEvents'),api('getTemplates')]);
+ $('eventsBox').textContent=JSON.stringify({events:e.events,templates:t.templates},null,2)}catch(e){$('eventsBox').textContent=e.message}}
+function goStep(n){[1,2,3,4].forEach(i=>{$('step'+i).classList.toggle('hide',i!==n);$('d'+i).classList.toggle('on',i<=n)})}
+function sample(){rows=[];for(let i=1;i<=15;i++)rows.push({Barcode:'100000000'+String(i).padStart(2,'0'),Article:'TEST'+i,Percentage:i%3?'40':'',OriginalPrice:i%5?'8990':''});
+ rows[14].Barcode=rows[0].Barcode;showPreview()}
+async function preview(){
+ const f=$('excel').files[0];if(!f){if(rows.length)return showPreview();alert('Pehle Excel choose karein ya Sample dabayein');return}
+ try{rows=await parseXlsx(f);showPreview()}catch(e){logErr('excelPreview',e,{});alert('Excel parh nahi saka: '+e.message)}
+}
+function showPreview(){
+ const seen={},dups=[];let empty=0;
+ rows.forEach(r=>{if(seen[r.Barcode])dups.push(r.Barcode);seen[r.Barcode]=1;if(!r.Percentage||!r.OriginalPrice)empty++});
+ $('previewBox').innerHTML=`<p>Brand: <b>${$('brand').value}</b> · Rows: <b>${rows.length}</b> · Duplicate barcode: <b>${dups.length}</b> · Khali cells wali rows: <b>${empty}</b></p>
+ <table><tr><th>Barcode</th><th>Article</th><th>%</th><th>Price</th></tr>${rows.slice(0,10).map(r=>`<tr><td>${r.Barcode}</td><td>${r.Article}</td><td>${r.Percentage}</td><td>${r.OriginalPrice}</td></tr>`).join('')}</table>`;
+ goStep(3);
+}
+async function parseXlsx(file){
+ const buf=new Uint8Array(await file.arrayBuffer());
+ const files=await unzip(buf);
+ const dec=new TextDecoder();
+ const shared=files['xl/sharedStrings.xml']?[...dec.decode(files['xl/sharedStrings.xml']).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>[...m[1].matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(x=>x[1]).join('')):[];
+ const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet1\.xml$/.test(k))||Object.keys(files).find(k=>k.startsWith('xl/worksheets/'));
+ const xml=dec.decode(files[sheetName]);
+ const out=[];
+ for(const rm of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){
+  const cells={};
+  for(const cm of rm[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
+   const v=(cm[3].match(/<v>([^<]*)<\/v>/)||[])[1]||'';
+   cells[cm[1]]=cm[2].includes('t="s"')?(shared[+v]||''):v;
+  }
+  out.push(cells);
+ }
+ if(!out.length)return[];
+ const head=out[0],col={};
+ Object.keys(head).forEach(k=>{const h=String(head[k]).toLowerCase().replace(/\s/g,'');
+  if(h==='barcode')col.Barcode=k;if(h==='article')col.Article=k;if(h==='percentage')col.Percentage=k;if(h==='originalprice')col.OriginalPrice=k});
+ return out.slice(1).filter(r=>r[col.Barcode]).map(r=>({Barcode:r[col.Barcode]||'',Article:r[col.Article]||'',Percentage:r[col.Percentage]||'',OriginalPrice:r[col.OriginalPrice]||''}));
+}
+async function unzip(buf){
+ const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let eocd=-1;
+ for(let i=buf.length-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);const files={};
+ for(let n=0;n<count;n++){
+  const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+  const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+  const name=new TextDecoder().decode(buf.slice(off+46,off+46+nlen));
+  const lho=dv.getUint32(off+42,true);
+  const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+  const data=buf.slice(lho+30+lnlen+lelen,lho+30+lnlen+lelen+csize);
+  if(method===0)files[name]=data;
+  else{const ds=new DecompressionStream('deflate-raw');
+   files[name]=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer())}
+  off+=46+nlen+elen+clen;
+ }
+ return files;
+}
+</script></body></html>
