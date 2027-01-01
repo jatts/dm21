@@ -14,9 +14,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 #overlay{position:fixed;inset:0;background:rgba(3,16,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99}
 .bigspin{width:64px;height:64px;border:6px solid #134e3a;border-top-color:#10b981;border-radius:50%;animation:s .8s linear infinite}
 #overlay p{color:#a7f3d0;margin-top:16px}
+.loadsteps{width:min(92vw,440px);margin-top:14px;text-align:left}
+.lstep{display:flex;gap:10px;align-items:flex-start;background:#0d2119;border:1px solid #1d4d3a;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.lstep .ic{font-size:16px;line-height:1.2;min-width:20px;text-align:center}
+.lstep small{display:block;color:#9fc7b5;margin-top:2px;word-break:break-word}
+.lstep.done{border-color:#10b981}.lstep.fail{border-color:#f87171}.lstep.run{border-color:#facc15}
+#overlay .muted{max-width:440px;text-align:center;padding:0 14px}
 .prog{height:10px;background:#123528;border-radius:99px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:#10b981;width:0}
 </style></head><body>
-<div id="overlay" class="hide"><div class="bigspin"></div><p id="overlayText">Data load ho raha hai…</p></div>
+<div id="overlay" class="hide"><div class="bigspin"></div><p id="overlayText">Data load ho raha hai…</p>
+<div id="loadSteps" class="loadsteps"></div>
+<p class="muted" id="loadHint">Har step zyada se zyada 25 second lega, phir error dikha kar aglay step par chala jayega.</p>
+<div><button id="loadRetry" class="hide" onclick="retryLoad()">Fail Wala Dobara Try Karo</button>
+<button class="alt" onclick="skipLoad()">Skip Karke Panel Kholo</button></div></div>
 <header><h1>DM Admin Panel</h1><p>Assalam o Alaikum · Discount Manager</p></header>
 <main>
 <section id="home" class="page">
@@ -79,28 +89,103 @@ function overlay(on,txt){$('overlay').classList.toggle('hide',!on);if(txt)$('ove
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function copyErrors(){navigator.clipboard&&navigator.clipboard.writeText(errors.join('\n\n'));alert('Errors copy ho gaye')}
 function toggleSave(){if($('savePw').checked){localStorage.setItem('dmAdminPw',$('password').value)}else{localStorage.removeItem('dmAdminPw')}}
-(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true;overlay(true,'Sign-in ho raha hai, data load ho raha hai…');login().finally(()=>overlay(false))}})();
-async function api(action,payload){
+let loadState=[],loadRunning=false,loadSkipped=false,loadTimer=null,loadIncludeLogin=false;
+const LOAD_DEFS=[
+ {key:'login',label:'Sign-in (login)',action:'login'},
+ {key:'employees',label:'Employees',action:'getEmployees',field:'employees'},
+ {key:'departments',label:'Departments',action:'getDepartments',field:'departments'},
+ {key:'events',label:'Events',action:'getEvents',field:'events'},
+ {key:'templates',label:'Templates',action:'getTemplates',field:'templates'},
+ {key:'history',label:'History',action:'getHistory',field:'history'}
+];
+function stepIcon(st){return st==='done'?'✓':st==='fail'?'✗':st==='run'?'⏳':st==='skip'?'⏭':'○'}
+function renderLoadSteps(){
+ $('loadSteps').innerHTML=loadState.map(x=>{
+  let detail=x.detail||'';
+  if(x.status==='run')detail='Load ho raha hai… '+Math.round((Date.now()-x.t0)/1000)+'s';
+  if(x.status==='wait')detail='Intezaar mein hai';
+  return `<div class="lstep ${x.status}"><span class="ic">${stepIcon(x.status)}</span><span><b>${esc(x.label)}</b><small>${esc(detail)}</small></span></div>`;
+ }).join('');
+ const done=loadState.filter(x=>x.status==='done').length;
+ const cur=loadState.find(x=>x.status==='run');
+ $('overlayText').textContent=cur?('Ab load ho raha hai: '+cur.label+'  ('+done+'/'+loadState.length+' ho gaya)')
+   :(loadState.some(x=>x.status==='fail')?'Kuch load nahi hua — neeche error hai':'Sab load ho gaya ✓');
+ $('loadRetry').classList.toggle('hide',loadRunning||!loadState.some(x=>x.status==='fail'));
+}
+function skipLoad(){loadSkipped=true;overlay(false)}
+function retryLoad(){runLoad(loadIncludeLogin,loadState.filter(x=>x.status==='fail').map(x=>x.key))}
+async function api(action,payload,timeoutMs){
  const body=Object.assign({action,username:$('username').value.trim(),password:$('password').value},payload||{});
+ const ctrl=new AbortController();const limit=timeoutMs||25000;
+ const timer=setTimeout(()=>ctrl.abort(),limit);
  try{
-  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});
+  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',signal:ctrl.signal});
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('GAS jawab samajh nahi aaya')}
   if(!j.success)throw new Error(j.error||'Fail');
   return j;
- }catch(e){const safe=Object.assign({},body);delete safe.password;logErr(action,e,safe);throw e}
+ }catch(e){
+  if(e.name==='AbortError')e=new Error('Timeout: '+Math.round(limit/1000)+' second mein jawab nahi aaya');
+  const safe=Object.assign({},body);delete safe.password;logErr(action,e,safe);throw e;
+ }finally{clearTimeout(timer)}
 }
-async function login(){try{const j=await api('login');if($('savePw').checked)localStorage.setItem('dmAdminPw',$('password').value);
- $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+(j.role||'-')+'</p>';loadAll()}catch(e){$('loginStatus').innerHTML='<p class="err">'+e.message+'</p>'}}
-async function loadAll(){try{
- const [emp,dep,his,ev,tpl]=await Promise.all([api('getEmployees'),api('getDepartments'),api('getHistory'),api('getEvents'),api('getTemplates')]);
- cache={employees:emp.employees||[],departments:dep.departments||[],history:his.history||[],events:ev.events||[],templates:tpl.templates||[]};
+function renderSummary(){
  const dbv=localStorage.getItem('dmLastDbVersion')||'—';
  $('summary').innerHTML=`Employees <b>${cache.employees.length}</b> · Departments <b>${cache.departments.length}</b> · Events <b>${cache.events.length}</b> · DB recent version <b>${esc(dbv)}</b>`;
  $('stats').innerHTML=`<div class="card">Employees<b style="display:block;font-size:24px">${cache.employees.length}</b></div><div class="card">Departments<b style="display:block;font-size:24px">${cache.departments.length}</b></div><div class="card">Events<b style="display:block;font-size:24px">${cache.events.length}</b></div><div class="card">DB Version<b style="display:block;font-size:24px">${esc(dbv)}</b></div>`;
  $('history').innerHTML=cache.history.length?cache.history.slice(0,20).map(h=>`<p>• ${esc(h.title||h.action||h.message||'Notification')} <span class="muted">${esc(h.createdAt||h.date||h.time||'')}</span></p>`).join(''):'Koi history nahi';
  $('nDept').innerHTML='<option value="">Department select karein</option>'+cache.departments.map(d=>`<option>${esc(d)}</option>`).join('');
  renderPeople();renderEvents();
-}catch(e){$('summary').innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
+}
+async function runLoad(includeLogin,onlyKeys){
+ if(loadRunning)return;
+ loadRunning=true;loadSkipped=false;loadIncludeLogin=!!includeLogin;
+ const defs=LOAD_DEFS.filter(d=>includeLogin||d.key!=='login');
+ if(onlyKeys&&onlyKeys.length&&loadState.length){
+  loadState.forEach(x=>{if(onlyKeys.includes(x.key)){x.status='wait';x.detail=''}});
+ }else{
+  loadState=defs.map(d=>Object.assign({},d,{status:'wait',detail:'',t0:0}));
+ }
+ overlay(true);renderLoadSteps();
+ clearInterval(loadTimer);loadTimer=setInterval(renderLoadSteps,1000);
+ for(const step of loadState){
+  if(step.status==='done')continue;
+  if(onlyKeys&&onlyKeys.length&&!onlyKeys.includes(step.key))continue;
+  step.status='run';step.t0=Date.now();step.detail='';renderLoadSteps();
+  try{
+   const j=await api(step.action,null,25000);
+   const secs=((Date.now()-step.t0)/1000).toFixed(1);
+   if(step.key==='login'){
+    if($('savePw').checked)localStorage.setItem('dmAdminPw',$('password').value);
+    $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+esc(j.role||'-')+'</p>';
+    step.detail='Ho gaya · Role: '+(j.role||'-')+' · '+secs+'s';
+   }else{
+    cache[step.field]=j[step.field]||[];
+    step.detail='Ho gaya · '+cache[step.field].length+' item · '+secs+'s';
+    renderSummary();
+   }
+   step.status='done';
+  }catch(e){
+   step.status='fail';step.detail='Fail: '+e.message;
+   if(step.key==='login'){
+    $('loginStatus').innerHTML='<p class="err">'+esc(e.message)+'</p>';
+    loadState.forEach(x=>{if(x.status==='wait'){x.status='skip';x.detail='Login fail, is liye skip'}});
+    renderLoadSteps();break;
+   }
+  }
+  renderLoadSteps();
+ }
+ clearInterval(loadTimer);loadRunning=false;renderLoadSteps();
+ const failed=loadState.filter(x=>x.status==='fail');
+ if(failed.length){
+  $('summary').innerHTML='<span class="err">Load adhoora: '+failed.map(x=>esc(x.label)).join(', ')+' fail hua. Baaki data aa gaya hai.</span>';
+  if(!loadSkipped)overlay(true);
+ }else if(!loadSkipped){
+  setTimeout(()=>{if(!loadRunning)overlay(false)},700);
+ }
+}
+function login(){return runLoad(true)}
+function loadAll(){return runLoad(false)}
+(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true;login()}})();
 function renderPeople(){
  $('peopleBox').innerHTML=`<p>Employees: <b>${cache.employees.length}</b></p><p>Departments: <b>${cache.departments.length}</b></p>`+(cache.departments.length?`<p class="muted">${cache.departments.map(esc).join(' · ')}</p>`:'');
  if(namesShown)$('namesBox').innerHTML=cache.employees.map(n=>`<p>• ${esc(n)}</p>`).join('')||'<p class="muted">Koi employee nahi</p>';
@@ -117,7 +202,7 @@ async function sendNotify(type,btn){
  const t0=Date.now();const tick=setInterval(()=>{$('notifyStatus').innerHTML=`<p class="muted">Notification ja rahi hai… ${Math.round((Date.now()-t0)/1000)}s, dobara tap na karein</p>`},500);
  try{
   const payload={title:$('nTitle').value,body:$('nBody').value,targetType:type,employees:type==='specific'?[$('nUser').value.trim()]:[],departments:type==='department'?[$('nDept').value]:[]};
-  const j=await api('send',payload);
+  const j=await api('send',payload,120000);
   $('notifyStatus').innerHTML=`<p class="ok">Notification bhej di gayi ✓ Sent: ${j.sent??'-'} · Failed: ${j.failed??'-'} · Total: ${j.total??'-'}</p>`;
  }catch(e){$('notifyStatus').innerHTML='<p class="err">Fail: '+e.message+'</p>'}
  clearInterval(tick);btns.forEach(b=>b.disabled=false);btn.innerHTML=old;
