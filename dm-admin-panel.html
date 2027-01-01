@@ -6,13 +6,15 @@ main{max-width:760px;margin:auto;padding:14px}.card{background:#0d2119;border:1p
 label{display:block;font-size:13px;margin:10px 0 5px;color:#a7f3d0}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #2b6b52;background:#07130f;color:#fff;font-size:15px}
 button{background:#10b981;color:#03251a;border:0;border-radius:10px;padding:12px 16px;font-weight:700;margin:8px 6px 0 0;cursor:pointer}button.alt{background:#134e3a;color:#d1fae5}button:disabled{opacity:.55}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.seg{background:#0d2119;border:1px solid #1d4d3a;border-radius:18px;padding:20px 14px;text-align:left;color:#eafff5;font-size:16px}.seg small{display:block;color:#9fc7b5;font-weight:400;margin-top:6px}
-.hide{display:none}.ok{color:#6ee7b7}.err{color:#fca5a5}.muted{color:#9fc7b5;font-size:13px}pre{white-space:pre-wrap;word-break:break-word;background:#03100b;padding:12px;border-radius:10px;max-height:320px;overflow:auto}
+.hide{display:none!important}.ok{color:#6ee7b7}.err{color:#fca5a5}.muted{color:#9fc7b5;font-size:13px}pre{white-space:pre-wrap;word-break:break-word;background:#03100b;padding:12px;border-radius:10px;max-height:320px;overflow:auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:#0a1f16;border-top:1px solid #1d4d3a;display:flex;justify-content:space-around;padding:10px}nav button{background:none;color:#d1fae5;margin:0}
 .steps{display:flex;gap:6px}.dot{flex:1;text-align:center;padding:8px;border-radius:99px;background:#123528;color:#9fc7b5;font-size:12px}.dot.on{background:#10b981;color:#03251a;font-weight:700}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #03251a;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #1d4d3a;padding:7px;text-align:left}
-#overlay{position:fixed;inset:0;background:rgba(3,16,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99}
-.bigspin{width:64px;height:64px;border:6px solid #134e3a;border-top-color:#10b981;border-radius:50%;animation:s .8s linear infinite}
+#overlay{position:fixed;inset:0;background:rgba(3,16,11,.94);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:28px 0 32px;z-index:9999;touch-action:manipulation}
+#overlayBtns{position:sticky;top:0;z-index:2;background:rgba(3,16,11,.94);padding:6px 10px;border-radius:14px;text-align:center}
+#overlayBtns button{min-height:48px;font-size:15px}
+.bigspin{flex:none;width:52px;height:52px;border:6px solid #134e3a;border-top-color:#10b981;border-radius:50%;animation:s .8s linear infinite}
 #overlay p{color:#a7f3d0;margin-top:16px}
 .loadsteps{width:min(92vw,440px);margin-top:14px;text-align:left}
 .lstep{display:flex;gap:10px;align-items:flex-start;background:#0d2119;border:1px solid #1d4d3a;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
@@ -22,11 +24,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 #overlay .muted{max-width:440px;text-align:center;padding:0 14px}
 .prog{height:10px;background:#123528;border-radius:99px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:#10b981;width:0}
 </style></head><body>
-<div id="overlay" class="hide"><div class="bigspin"></div><p id="overlayText">Data load ho raha hai…</p>
+<div id="overlay" class="hide" style="display:none"><div class="bigspin"></div><p id="overlayText">Data load ho raha hai…</p>
+<div id="overlayBtns"><button id="loadRetry" class="hide" onclick="retryLoad()">Fail Wala Dobara Try Karo</button>
+<button class="alt" onclick="skipLoad()">Skip Karke Panel Kholo</button></div>
 <div id="loadSteps" class="loadsteps"></div>
-<p class="muted" id="loadHint">Har step zyada se zyada 25 second lega, phir error dikha kar aglay step par chala jayega.</p>
-<div><button id="loadRetry" class="hide" onclick="retryLoad()">Fail Wala Dobara Try Karo</button>
-<button class="alt" onclick="skipLoad()">Skip Karke Panel Kholo</button></div></div>
+<p class="muted" id="loadHint">Sab steps ek sath load hote hain, har step zyada se zyada 15 second lega, phir error dikha dega. Skip dabane se panel foran khul jayega.</p>
+</div>
 <header><h1>DM Admin Panel</h1><p>Assalam o Alaikum · Discount Manager</p></header>
 <main>
 <section id="home" class="page">
@@ -79,16 +82,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 </main>
 <nav><button onclick="show('home')">Home</button><button onclick="show('notify')">Notification</button><button onclick="show('db')">Database</button><button onclick="show('settings')">Settings</button></nav>
 <script>
+window.skipLoad=function(){window.__loadSkipped=true;var o=document.getElementById('overlay');if(o){o.style.display='none';o.classList.add('hide')}};
+</script>
+<script>
 const GAS='https://script.google.com/macros/s/AKfycbyGxvmythZG4SV5B8e_VYrlKahZjFlNdOy8P1VvAuzVt3zIDPma9V1bn-AfqmCZaurU/exec';
 let errors=[],rows=[],cache={employees:[],departments:[],events:[],templates:[],history:[]},namesShown=false;
 const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hide'));$(id).classList.remove('hide');scrollTo(0,0)}
 function logErr(action,e,req){errors.unshift(`[${new Date().toLocaleString()}] ${action} — ${e.message||e}`);renderErrors()}
 function renderErrors(){$('errLog').textContent=errors.length?errors.join('\n\n'):'Koi error nahi'}
-function overlay(on,txt){$('overlay').classList.toggle('hide',!on);if(txt)$('overlayText').textContent=txt}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function overlay(on,txt){const o=$('overlay');o.classList.toggle('hide',!on);o.style.display=on?'flex':'none';if(txt)$('overlayText').textContent=txt}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function copyErrors(){navigator.clipboard&&navigator.clipboard.writeText(errors.join('\n\n'));alert('Errors copy ho gaye')}
-function toggleSave(){if($('savePw').checked){localStorage.setItem('dmAdminPw',$('password').value)}else{localStorage.removeItem('dmAdminPw')}}
+function toggleSave(){if($('savePw').checked){lsSet('dmAdminPw',$('password').value)}else{lsDel('dmAdminPw')}}
 let loadState=[],loadRunning=false,loadSkipped=false,loadTimer=null,loadIncludeLogin=false;
 const LOAD_DEFS=[
  {key:'login',label:'Sign-in (login)',action:'login'},
@@ -112,33 +121,66 @@ function renderLoadSteps(){
    :(loadState.some(x=>x.status==='fail')?'Kuch load nahi hua — neeche error hai':'Sab load ho gaya ✓');
  $('loadRetry').classList.toggle('hide',loadRunning||!loadState.some(x=>x.status==='fail'));
 }
-function skipLoad(){loadSkipped=true;overlay(false)}
+function skippedLoad(){return loadSkipped||window.__loadSkipped}
+function skipLoad(){loadSkipped=true;window.__loadSkipped=true;clearInterval(loadTimer);overlay(false)}
 function retryLoad(){runLoad(loadIncludeLogin,loadState.filter(x=>x.status==='fail').map(x=>x.key))}
+var LOAD_TIMEOUT=15000;
 async function api(action,payload,timeoutMs){
  const body=Object.assign({action,username:$('username').value.trim(),password:$('password').value},payload||{});
- const ctrl=new AbortController();const limit=timeoutMs||25000;
- const timer=setTimeout(()=>ctrl.abort(),limit);
- try{
-  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',signal:ctrl.signal});
+ const limit=timeoutMs||LOAD_TIMEOUT;
+ let ctrl=null;try{ctrl=new AbortController()}catch(e){}
+ const work=(async()=>{
+  const opts={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'};
+  if(ctrl)opts.signal=ctrl.signal;
+  const r=await fetch(GAS,opts);
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('GAS jawab samajh nahi aaya')}
   if(!j.success)throw new Error(j.error||'Fail');
   return j;
+ })();
+ let timer=null;
+ const hardTimeout=new Promise((_,rej)=>{timer=setTimeout(()=>{
+   try{if(ctrl)ctrl.abort()}catch(e){}
+   rej(new Error('Timeout: '+Math.round(limit/1000)+' second mein jawab nahi aaya'));
+ },limit)});
+ try{
+  return await Promise.race([work,hardTimeout]);
  }catch(e){
-  if(e.name==='AbortError')e=new Error('Timeout: '+Math.round(limit/1000)+' second mein jawab nahi aaya');
+  if(e&&e.name==='AbortError')e=new Error('Timeout: '+Math.round(limit/1000)+' second mein jawab nahi aaya');
   const safe=Object.assign({},body);delete safe.password;logErr(action,e,safe);throw e;
  }finally{clearTimeout(timer)}
 }
 function renderSummary(){
- const dbv=localStorage.getItem('dmLastDbVersion')||'—';
+ const dbv=lsGet('dmLastDbVersion')||'—';
  $('summary').innerHTML=`Employees <b>${cache.employees.length}</b> · Departments <b>${cache.departments.length}</b> · Events <b>${cache.events.length}</b> · DB recent version <b>${esc(dbv)}</b>`;
  $('stats').innerHTML=`<div class="card">Employees<b style="display:block;font-size:24px">${cache.employees.length}</b></div><div class="card">Departments<b style="display:block;font-size:24px">${cache.departments.length}</b></div><div class="card">Events<b style="display:block;font-size:24px">${cache.events.length}</b></div><div class="card">DB Version<b style="display:block;font-size:24px">${esc(dbv)}</b></div>`;
  $('history').innerHTML=cache.history.length?cache.history.slice(0,20).map(h=>`<p>• ${esc(h.title||h.action||h.message||'Notification')} <span class="muted">${esc(h.createdAt||h.date||h.time||'')}</span></p>`).join(''):'Koi history nahi';
  $('nDept').innerHTML='<option value="">Department select karein</option>'+cache.departments.map(d=>`<option>${esc(d)}</option>`).join('');
  renderPeople();renderEvents();
 }
+async function runStep(step){
+ step.status='run';step.t0=Date.now();step.detail='';renderLoadSteps();
+ try{
+  const j=await api(step.action,null,LOAD_TIMEOUT);
+  const secs=((Date.now()-step.t0)/1000).toFixed(1);
+  if(step.key==='login'){
+   if($('savePw').checked)lsSet('dmAdminPw',$('password').value);
+   $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+esc(j.role||'-')+'</p>';
+   step.detail='Ho gaya · Role: '+(j.role||'-')+' · '+secs+'s';
+  }else{
+   cache[step.field]=j[step.field]||[];
+   step.detail='Ho gaya · '+cache[step.field].length+' item · '+secs+'s';
+   renderSummary();
+  }
+  step.status='done';
+ }catch(e){
+  step.status='fail';step.detail='Fail: '+e.message;
+  if(step.key==='login')$('loginStatus').innerHTML='<p class="err">'+esc(e.message)+'</p>';
+ }
+ renderLoadSteps();
+}
 async function runLoad(includeLogin,onlyKeys){
- if(loadRunning)return;
- loadRunning=true;loadSkipped=false;loadIncludeLogin=!!includeLogin;
+ if(loadRunning){overlay(true);renderLoadSteps();return}
+ loadRunning=true;loadSkipped=false;window.__loadSkipped=false;loadIncludeLogin=!!includeLogin;
  const defs=LOAD_DEFS.filter(d=>includeLogin||d.key!=='login');
  if(onlyKeys&&onlyKeys.length&&loadState.length){
   loadState.forEach(x=>{if(onlyKeys.includes(x.key)){x.status='wait';x.detail=''}});
@@ -147,45 +189,30 @@ async function runLoad(includeLogin,onlyKeys){
  }
  overlay(true);renderLoadSteps();
  clearInterval(loadTimer);loadTimer=setInterval(renderLoadSteps,1000);
- for(const step of loadState){
-  if(step.status==='done')continue;
-  if(onlyKeys&&onlyKeys.length&&!onlyKeys.includes(step.key))continue;
-  step.status='run';step.t0=Date.now();step.detail='';renderLoadSteps();
-  try{
-   const j=await api(step.action,null,25000);
-   const secs=((Date.now()-step.t0)/1000).toFixed(1);
-   if(step.key==='login'){
-    if($('savePw').checked)localStorage.setItem('dmAdminPw',$('password').value);
-    $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+esc(j.role||'-')+'</p>';
-    step.detail='Ho gaya · Role: '+(j.role||'-')+' · '+secs+'s';
-   }else{
-    cache[step.field]=j[step.field]||[];
-    step.detail='Ho gaya · '+cache[step.field].length+' item · '+secs+'s';
-    renderSummary();
-   }
-   step.status='done';
-  }catch(e){
-   step.status='fail';step.detail='Fail: '+e.message;
-   if(step.key==='login'){
-    $('loginStatus').innerHTML='<p class="err">'+esc(e.message)+'</p>';
-    loadState.forEach(x=>{if(x.status==='wait'){x.status='skip';x.detail='Login fail, is liye skip'}});
-    renderLoadSteps();break;
-   }
+ const todo=loadState.filter(x=>x.status!=='done'&&(!onlyKeys||!onlyKeys.length||onlyKeys.includes(x.key)));
+ const loginStep=todo.find(x=>x.key==='login');
+ if(loginStep){
+  await runStep(loginStep);
+  if(loginStep.status==='fail'){
+   loadState.forEach(x=>{if(x.status==='wait'){x.status='skip';x.detail='Login fail, is liye skip'}});
+   clearInterval(loadTimer);loadRunning=false;renderLoadSteps();
+   if(!skippedLoad())overlay(true);
+   return;
   }
-  renderLoadSteps();
  }
+ await Promise.all(todo.filter(x=>x.key!=='login').map(runStep));
  clearInterval(loadTimer);loadRunning=false;renderLoadSteps();
  const failed=loadState.filter(x=>x.status==='fail');
  if(failed.length){
   $('summary').innerHTML='<span class="err">Load adhoora: '+failed.map(x=>esc(x.label)).join(', ')+' fail hua. Baaki data aa gaya hai.</span>';
-  if(!loadSkipped)overlay(true);
- }else if(!loadSkipped){
-  setTimeout(()=>{if(!loadRunning)overlay(false)},700);
+  if(!skippedLoad())overlay(true);
+ }else if(!skippedLoad()){
+  setTimeout(()=>{if(!loadRunning&&!skippedLoad())overlay(false)},700);
  }
 }
 function login(){return runLoad(true)}
 function loadAll(){return runLoad(false)}
-(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true;login()}})();
+(function(){try{const p=lsGet('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true;login()}}catch(e){overlay(false);logErr('autoLogin',e,{})}})();
 function renderPeople(){
  $('peopleBox').innerHTML=`<p>Employees: <b>${cache.employees.length}</b></p><p>Departments: <b>${cache.departments.length}</b></p>`+(cache.departments.length?`<p class="muted">${cache.departments.map(esc).join(' · ')}</p>`:'');
  if(namesShown)$('namesBox').innerHTML=cache.employees.map(n=>`<p>• ${esc(n)}</p>`).join('')||'<p class="muted">Koi employee nahi</p>';
@@ -224,7 +251,7 @@ async function preview(){
  }
  try{rows=await parseXlsx(f);showPreview()}catch(e){logErr('excelPreview',e,{});alert('Excel parh nahi saka: '+e.message)}
 }
-function nextVersion(){const cur=localStorage.getItem('dmLastDbVersion')||'02.5';const p=cur.split('.');let maj=+p[0],min=+p[1]+1;if(min>10){maj++;min=1}return String(maj).padStart(2,'0')+'.'+min}
+function nextVersion(){const cur=lsGet('dmLastDbVersion')||'02.5';const p=cur.split('.');let maj=+p[0],min=+p[1]+1;if(min>10){maj++;min=1}return String(maj).padStart(2,'0')+'.'+min}
 window.onNativeProgress=(pct,msg)=>{$('progBar').style.width=pct+'%';$('progText').textContent=msg+' ('+pct+'%)'};
 window.onNativeDone=r=>{
  $('progText').textContent='Ho gaya';
@@ -232,7 +259,7 @@ window.onNativeDone=r=>{
  $('previewBox').innerHTML=`<p>Brand: <b>${esc($('brand').value)}</b> · Rows: <b>${r.rows}</b> · Duplicate barcode: <b>${r.dups}</b> · Khali cells wali rows: <b>${r.empty}</b></p>
  <table><tr><th>Barcode</th><th>Article</th><th>%</th><th>Price</th></tr>${rows.map(x=>`<tr><td>${esc(x.Barcode)}</td><td>${esc(x.Article)}</td><td>${esc(x.Percentage)}</td><td>${esc(x.OriginalPrice)}</td></tr>`).join('')}</table>`;
  $('zipInfo').innerHTML=`<p class="ok">DB zip ban gaya: <b>${esc(r.zipName)}</b> (${(r.zipBytes/1048576).toFixed(2)} MB) — phone mein save hai.</p>`;
- localStorage.setItem('dmLastDbVersion',nextVersion());
+ lsSet('dmLastDbVersion',nextVersion());
  goStep(3);
 };
 window.onNativeError=m=>{$('progText').innerHTML='<span class="err">Fail: '+esc(m)+'</span>';logErr('nativeExcel',new Error(m),{})};
