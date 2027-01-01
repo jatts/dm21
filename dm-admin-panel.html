@@ -11,7 +11,12 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#0a1f16;border-top:1px sol
 .steps{display:flex;gap:6px}.dot{flex:1;text-align:center;padding:8px;border-radius:99px;background:#123528;color:#9fc7b5;font-size:12px}.dot.on{background:#10b981;color:#03251a;font-weight:700}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #03251a;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}@keyframes s{to{transform:rotate(360deg)}}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #1d4d3a;padding:7px;text-align:left}
+#overlay{position:fixed;inset:0;background:rgba(3,16,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99}
+.bigspin{width:64px;height:64px;border:6px solid #134e3a;border-top-color:#10b981;border-radius:50%;animation:s .8s linear infinite}
+#overlay p{color:#a7f3d0;margin-top:16px}
+.prog{height:10px;background:#123528;border-radius:99px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:#10b981;width:0}
 </style></head><body>
+<div id="overlay" class="hide"><div class="bigspin"></div><p id="overlayText">Data load ho raha hai…</p></div>
 <header><h1>DM Admin Panel</h1><p>Assalam o Alaikum · Discount Manager</p></header>
 <main>
 <section id="home" class="page">
@@ -33,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 <div id="loginStatus"></div></div>
 <div class="card"><h2>Errors Log</h2><button class="alt" onclick="copyErrors()">Sab Copy Karo</button><button class="alt" onclick="errors=[];renderErrors()">Clear</button><pre id="errLog">Koi error nahi</pre></div></section>
 
-<section id="dash" class="page hide"><div class="card"><h2>Dashboard</h2><button onclick="loadAll()">Load Karo</button><div id="stats" class="grid" style="margin-top:12px"></div><h3>History</h3><pre id="history">-</pre></div></section>
+<section id="dash" class="page hide"><div class="card"><h2>Dashboard</h2><button onclick="loadAll()">Load Karo</button><div id="stats" class="grid" style="margin-top:12px"></div><h3>History</h3><div id="history" class="muted">-</div></div></section>
 
 <section id="notify" class="page hide"><div class="card"><h2>Notification</h2>
 <label>Title</label><input id="nTitle" value="Test Notification">
@@ -52,26 +57,29 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 <label>DB Date</label><input id="dbDate" type="date">
 <button onclick="goStep(2)">Agla Step</button></div>
 <div id="step2" class="hide"><label>Excel File (.xlsx)</label><input id="excel" type="file" accept=".xlsx">
-<button class="alt" onclick="sample()">Sample Test Excel</button><button onclick="preview()">Preview Dekho</button></div>
+<button class="alt" onclick="sample()">Sample Test Excel</button><button onclick="preview()">Preview / DB Banao</button>
+<div id="nativeProg" class="hide"><div class="prog"><i id="progBar"></i></div><p class="muted" id="progText"></p></div></div>
 <div id="step3" class="hide"><div id="previewBox"></div><button onclick="goStep(4)">Agla Step</button></div>
-<div id="step4" class="hide"><p class="muted">Publish abhi band hai (test mode). GAS/Drive par kuch nahi jayega.</p>
+<div id="step4" class="hide"><p class="muted">Publish abhi band hai (test mode). GAS/Drive par kuch nahi jayega.</p><div id="zipInfo"></div>
 <button disabled>Publish (band hai)</button></div>
 </div></section>
 
-<section id="events" class="page hide"><div class="card"><h2>Events / Templates</h2><button onclick="loadEvents()">Load Karo</button><pre id="eventsBox">-</pre></div></section>
-<section id="people" class="page hide"><div class="card"><h2>Employees / Departments</h2><button onclick="loadPeople()">Load Karo</button><pre id="peopleBox">-</pre></div></section>
+<section id="events" class="page hide"><div class="card"><h2>Events / Templates</h2><button onclick="loadEvents()">Load Karo</button><div id="eventsBox" class="muted">-</div></div></section>
+<section id="people" class="page hide"><div class="card"><h2>Employees / Departments</h2><div id="peopleBox" class="muted">Load ho raha hai…</div><button class="alt" id="namesBtn" onclick="toggleNames()">Names Dekho</button><div id="namesBox" class="hide"></div></div></section>
 </main>
 <nav><button onclick="show('home')">Home</button><button onclick="show('notify')">Notification</button><button onclick="show('db')">Database</button><button onclick="show('settings')">Settings</button></nav>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbyGxvmythZG4SV5B8e_VYrlKahZjFlNdOy8P1VvAuzVt3zIDPma9V1bn-AfqmCZaurU/exec';
-let errors=[],rows=[];
+let errors=[],rows=[],cache={employees:[],departments:[],events:[],templates:[],history:[]},namesShown=false;
 const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hide'));$(id).classList.remove('hide');scrollTo(0,0)}
-function logErr(action,e,req){errors.unshift(`[${new Date().toLocaleString()}] ${action}\nError: ${e.message||e}\nRequest: ${JSON.stringify(req||{},null,2)}`);renderErrors()}
+function logErr(action,e,req){errors.unshift(`[${new Date().toLocaleString()}] ${action} — ${e.message||e}`);renderErrors()}
 function renderErrors(){$('errLog').textContent=errors.length?errors.join('\n\n'):'Koi error nahi'}
+function overlay(on,txt){$('overlay').classList.toggle('hide',!on);if(txt)$('overlayText').textContent=txt}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function copyErrors(){navigator.clipboard&&navigator.clipboard.writeText(errors.join('\n\n'));alert('Errors copy ho gaye')}
 function toggleSave(){if($('savePw').checked){localStorage.setItem('dmAdminPw',$('password').value)}else{localStorage.removeItem('dmAdminPw')}}
-(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true}})();
+(function(){const p=localStorage.getItem('dmAdminPw');if(p){$('password').value=p;$('savePw').checked=true;overlay(true,'Sign-in ho raha hai, data load ho raha hai…');login().finally(()=>overlay(false))}})();
 async function api(action,payload){
  const body=Object.assign({action,username:$('username').value.trim(),password:$('password').value},payload||{});
  try{
@@ -84,12 +92,24 @@ async function api(action,payload){
 async function login(){try{const j=await api('login');if($('savePw').checked)localStorage.setItem('dmAdminPw',$('password').value);
  $('loginStatus').innerHTML='<p class="ok">Login ok · Role: '+(j.role||'-')+'</p>';loadAll()}catch(e){$('loginStatus').innerHTML='<p class="err">'+e.message+'</p>'}}
 async function loadAll(){try{
- const [emp,dep,his]=await Promise.all([api('getEmployees'),api('getDepartments'),api('getHistory')]);
- $('summary').textContent=`Employees ${ (emp.employees||[]).length } · Departments ${(dep.departments||[]).length} · History ${(his.history||[]).length}`;
- $('stats').innerHTML=`<div class="card">Employees<b style="display:block;font-size:24px">${(emp.employees||[]).length}</b></div><div class="card">Departments<b style="display:block;font-size:24px">${(dep.departments||[]).length}</b></div>`;
- $('history').textContent=JSON.stringify(his.history||[],null,2);
- $('nDept').innerHTML='<option value="">Department select karein</option>'+(dep.departments||[]).map(d=>`<option>${d}</option>`).join('');
-}catch(e){$('summary').innerHTML='<span class="err">'+e.message+'</span>'}}
+ const [emp,dep,his,ev,tpl]=await Promise.all([api('getEmployees'),api('getDepartments'),api('getHistory'),api('getEvents'),api('getTemplates')]);
+ cache={employees:emp.employees||[],departments:dep.departments||[],history:his.history||[],events:ev.events||[],templates:tpl.templates||[]};
+ const dbv=localStorage.getItem('dmLastDbVersion')||'—';
+ $('summary').innerHTML=`Employees <b>${cache.employees.length}</b> · Departments <b>${cache.departments.length}</b> · Events <b>${cache.events.length}</b> · DB recent version <b>${esc(dbv)}</b>`;
+ $('stats').innerHTML=`<div class="card">Employees<b style="display:block;font-size:24px">${cache.employees.length}</b></div><div class="card">Departments<b style="display:block;font-size:24px">${cache.departments.length}</b></div><div class="card">Events<b style="display:block;font-size:24px">${cache.events.length}</b></div><div class="card">DB Version<b style="display:block;font-size:24px">${esc(dbv)}</b></div>`;
+ $('history').innerHTML=cache.history.length?cache.history.slice(0,20).map(h=>`<p>• ${esc(h.title||h.action||h.message||'Notification')} <span class="muted">${esc(h.createdAt||h.date||h.time||'')}</span></p>`).join(''):'Koi history nahi';
+ $('nDept').innerHTML='<option value="">Department select karein</option>'+cache.departments.map(d=>`<option>${esc(d)}</option>`).join('');
+ renderPeople();renderEvents();
+}catch(e){$('summary').innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
+function renderPeople(){
+ $('peopleBox').innerHTML=`<p>Employees: <b>${cache.employees.length}</b></p><p>Departments: <b>${cache.departments.length}</b></p>`+(cache.departments.length?`<p class="muted">${cache.departments.map(esc).join(' · ')}</p>`:'');
+ if(namesShown)$('namesBox').innerHTML=cache.employees.map(n=>`<p>• ${esc(n)}</p>`).join('')||'<p class="muted">Koi employee nahi</p>';
+}
+function toggleNames(){namesShown=!namesShown;$('namesBox').classList.toggle('hide',!namesShown);$('namesBtn').textContent=namesShown?'Names Chhupao':'Names Dekho';renderPeople()}
+function renderEvents(){
+ $('eventsBox').innerHTML=(cache.events.length?cache.events.map(e=>`<div class="card"><b>${esc(e.title||'Event')}</b><p class="muted">${esc(e.brand||'')} · ${esc(e.eventDate||'')} · ${esc(e.status||'')}</p><p>${esc(e.body||'')}</p></div>`).join(''):'<p>Koi event nahi</p>')
+ +`<p class="muted">Templates: ${cache.templates.length}</p>`;
+}
 async function sendNotify(type,btn){
  if(!confirm(type==='all'?'Ye SAB employees ko jayegi. Bhejun?':'Notification bhejun?'))return;
  const btns=document.querySelectorAll('.sendBtn');btns.forEach(b=>b.disabled=true);
@@ -102,17 +122,35 @@ async function sendNotify(type,btn){
  }catch(e){$('notifyStatus').innerHTML='<p class="err">Fail: '+e.message+'</p>'}
  clearInterval(tick);btns.forEach(b=>b.disabled=false);btn.innerHTML=old;
 }
-async function loadPeople(){try{const [e,d]=await Promise.all([api('getEmployees'),api('getDepartments')]);
- $('peopleBox').textContent='Departments:\n'+(d.departments||[]).join('\n')+'\n\nEmployees:\n'+(e.employees||[]).join('\n')}catch(e){$('peopleBox').textContent=e.message}}
-async function loadEvents(){try{const [e,t]=await Promise.all([api('getEvents'),api('getTemplates')]);
- $('eventsBox').textContent=JSON.stringify({events:e.events,templates:t.templates},null,2)}catch(e){$('eventsBox').textContent=e.message}}
+async function loadPeople(){await loadAll()}
+async function loadEvents(){await loadAll()}
 function goStep(n){[1,2,3,4].forEach(i=>{$('step'+i).classList.toggle('hide',i!==n);$('d'+i).classList.toggle('on',i<=n)})}
 function sample(){rows=[];for(let i=1;i<=15;i++)rows.push({Barcode:'100000000'+String(i).padStart(2,'0'),Article:'TEST'+i,Percentage:i%3?'40':'',OriginalPrice:i%5?'8990':''});
  rows[14].Barcode=rows[0].Barcode;showPreview()}
 async function preview(){
  const f=$('excel').files[0];if(!f){if(rows.length)return showPreview();alert('Pehle Excel choose karein ya Sample dabayein');return}
+ if(window.DMNative&&DMNative.isNative()){
+  $('nativeProg').classList.remove('hide');$('progText').textContent='Excel native plugin ko ja rahi hai…';
+  const buf=new Uint8Array(await f.arrayBuffer());let bin='';
+  for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+  const ver=nextVersion();
+  DMNative.excelToDb(btoa(bin),$('brand').value,ver);
+  return;
+ }
  try{rows=await parseXlsx(f);showPreview()}catch(e){logErr('excelPreview',e,{});alert('Excel parh nahi saka: '+e.message)}
 }
+function nextVersion(){const cur=localStorage.getItem('dmLastDbVersion')||'02.5';const p=cur.split('.');let maj=+p[0],min=+p[1]+1;if(min>10){maj++;min=1}return String(maj).padStart(2,'0')+'.'+min}
+window.onNativeProgress=(pct,msg)=>{$('progBar').style.width=pct+'%';$('progText').textContent=msg+' ('+pct+'%)'};
+window.onNativeDone=r=>{
+ $('progText').textContent='Ho gaya';
+ rows=r.sample.map(a=>({Barcode:a[0],Article:a[1],Percentage:a[2],OriginalPrice:a[3]}));
+ $('previewBox').innerHTML=`<p>Brand: <b>${esc($('brand').value)}</b> · Rows: <b>${r.rows}</b> · Duplicate barcode: <b>${r.dups}</b> · Khali cells wali rows: <b>${r.empty}</b></p>
+ <table><tr><th>Barcode</th><th>Article</th><th>%</th><th>Price</th></tr>${rows.map(x=>`<tr><td>${esc(x.Barcode)}</td><td>${esc(x.Article)}</td><td>${esc(x.Percentage)}</td><td>${esc(x.OriginalPrice)}</td></tr>`).join('')}</table>`;
+ $('zipInfo').innerHTML=`<p class="ok">DB zip ban gaya: <b>${esc(r.zipName)}</b> (${(r.zipBytes/1048576).toFixed(2)} MB) — phone mein save hai.</p>`;
+ localStorage.setItem('dmLastDbVersion',nextVersion());
+ goStep(3);
+};
+window.onNativeError=m=>{$('progText').innerHTML='<span class="err">Fail: '+esc(m)+'</span>';logErr('nativeExcel',new Error(m),{})};
 function showPreview(){
  const seen={},dups=[];let empty=0;
  rows.forEach(r=>{if(seen[r.Barcode])dups.push(r.Barcode);seen[r.Barcode]=1;if(!r.Percentage||!r.OriginalPrice)empty++});
